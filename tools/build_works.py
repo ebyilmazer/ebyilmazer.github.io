@@ -5,7 +5,7 @@ Folder rules (see NASIL-KULLANILIR.md):
     <n>.jpg / .png / .webp      images, n = order in the strip ("8 wireframe.png" is fine)
     <n>.txt                     a YouTube link (a video in the strip at position n)
     info.txt                    line 1: what you did (comma separated)
-                                line 2: studio
+                                line 2: studio (optional)
                                 line 3 (optional): landscape
 Run:  python tools/build_works.py      (GitHub runs it for you on every upload)
 """
@@ -86,11 +86,12 @@ for folder in folders:
     info = os.path.join(path, "info.txt")
     if os.path.exists(info):
         lines = [l for l in read_lines(info) if l]
+        landscape = any(l.lower() in ("landscape", "yatay") for l in lines)   # may be on any line
+        lines = [l for l in lines if l.lower() not in ("landscape", "yatay")]
         if lines:
             tags = [t.strip() for t in lines[0].split(",") if t.strip()]
         if len(lines) > 1:
-            studio = lines[1]
-        landscape = any(l.lower() in ("landscape", "yatay") for l in lines[2:])
+            studio = lines[1]                                                 # optional: left out, no studio is shown
     else:
         problems.append(f"'{folder}': info.txt yok")
 

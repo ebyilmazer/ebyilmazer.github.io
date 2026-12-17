@@ -364,7 +364,7 @@ function card(w, i) {
       : `<div role="img" aria-label="${esc(w.title)} image ${n}" style="background:${tint[k % 2 ? 2 : 1]}"></div>`;
   }).join('');
   return `<article>
-<div class="ah"><div class="at"><span class="n uf">${String(i + 1).padStart(2, '0')}</span><h3 class="uf">${esc(w.title)}</h3><p>${esc(w.tags.join(' · '))}&nbsp; — &nbsp;${esc(w.studio)}</p></div>
+<div class="ah"><div class="at"><span class="n uf">${String(i + 1).padStart(2, '0')}</span><h3 class="uf">${esc(w.title)}</h3><p>${esc(w.tags.join(' · '))}${w.studio ? `&nbsp; — &nbsp;${esc(w.studio)}` : ''}</p></div>
 </div>
 <div class="cq${scrolls ? ' has-nav' : ''}"><div class="strip${scrolls ? ' bleed' : ''}${w.landscape ? ' land' : ''}">${items}</div>${scrolls ? `<button type="button" class="nav l" data-dir="-1" aria-label="Previous images">${chev('M28 6L8 32l20 26')}</button><button type="button" class="nav r" data-dir="1" aria-label="Next images">${chev('M8 6l20 26L8 58')}</button>` : ''}</div>${scrolls ? `<div class="dots"></div>` : ''}
 </article>`;
