@@ -526,7 +526,7 @@ function placeArrows() {                                     // the arrows sit r
   const r = c.getBoundingClientRect(); if (!r.height) return;
   const W = innerWidth, gutter = (W - r.width) / 2, aw = Math.max(40, Math.min(gutter, 96));
   const st = lb.style;
-  st.setProperty('--at', (r.top + r.height / 2 - 54) + 'px'); st.setProperty('--ah', '108px'); st.setProperty('--aw', aw + 'px');   // three arrows tall, centred on the picture
+  st.setProperty('--at', (r.top + r.height / 2 - 60) + 'px'); st.setProperty('--ah', '120px'); st.setProperty('--aw', aw + 'px');   // about three arrows tall, centred on the picture
   st.setProperty('--al', Math.max(0, gutter - aw) + 'px'); st.setProperty('--ar', Math.min(W - aw, W - gutter) + 'px');
 }
 addEventListener('resize', placeArrows);
@@ -551,7 +551,7 @@ function go(dir) {                                            // slide to the ne
   const W = innerWidth, inc = dir > 0 ? slides.next : slides.prev;
   setX([slides.cur], -dir * W, 300); setX([inc], 0, 300); setX([dir > 0 ? slides.prev : slides.next], -dir * 2 * W, 300);
   lbI = (lbI + dir + lbSet.length) % lbSet.length; count();
-  requestAnimationFrame(() => { const c = inc.firstElementChild; if (c) { const r = c.getBoundingClientRect(); lb.style.setProperty('--at', (r.top + r.height / 2 - 54) + 'px'); } });
+  requestAnimationFrame(() => { const c = inc.firstElementChild; if (c) { const r = c.getBoundingClientRect(); lb.style.setProperty('--at', (r.top + r.height / 2 - 60) + 'px'); } });
   sliding = { dir, timer: setTimeout(settle, 320) };
 }
 function settle() {                                           // after a slide: rotate the three, refill the one now off screen
