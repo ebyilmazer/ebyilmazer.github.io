@@ -42,24 +42,25 @@ def version(path):
         return hashlib.sha1(f.read()).hexdigest()[:8]
 
 
-def thumbnail(path, width):
-    """A lighter copy for the strip, sized for sharp display on high-density screens.
-    The original, untouched, still opens in the large view."""
-    if Image is None:
+def web_copy(path, landscape):
+    """One high-quality WebP of the image, used both in the strip and in the large view.
+    Same picture, about half the weight of a JPG. Only very large images are scaled down."""
+    if Image is None or path.lower().endswith(".gif"):
         return None
     try:
         with Image.open(path) as im:
-            if im.width < width * 1.25:
-                return None            # already about strip size
-            name = version(path) + f"-{width}.webp"
-            out = os.path.join(ROOT, "thumbs", name)
+            limit = 2560 if landscape else 1600            # wider than any screen shows it
+            name = version(path) + ".webp"
+            out = os.path.join(ROOT, "web", name)
             if not os.path.exists(out):
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
-                im.resize((width, round(im.height * width / im.width)), Image.LANCZOS).save(out, "WEBP", quality=85, method=6)
-            return "thumbs/" + name
+                if im.width > limit:
+                    im = im.resize((limit, round(im.height * limit / im.width)), Image.LANCZOS)
+                im.save(out, "WEBP", quality=90, method=6)
+            return "web/" + name
     except Exception as e:
-        problems.append(f"'{os.path.relpath(path, WORKS)}': küçük kopya yapılamadı ({e}), orijinali kullanılacak")
+        problems.append(f"'{os.path.relpath(path, WORKS)}': WebP kopyası yapılamadı ({e}), orijinali kullanılacak")
         return None
 
 
@@ -117,12 +118,11 @@ for folder in folders:
                 problems.append(f"'{folder}/{name}': içinde YouTube linki bulunamadı")
         elif ext in (".psd", ".tif", ".tiff", ".exr", ".tga"):
             problems.append(f"'{folder}/{name}': bu format sitede gösterilemez, JPG ya da PNG olarak kaydet")
-    width = 1600 if landscape else 960
     for k in pending_thumbs:
         n, name, full = items[k]
-        th = thumbnail(os.path.join(path, name), width)
-        if th:
-            items[k] = (n, name, {"img": full, "th": th})
+        web = web_copy(os.path.join(path, name), landscape)
+        if web:
+            items[k] = (n, name, web)
     items.sort(key=lambda x: (x[0], x[1].lower()))
     if not items:
         problems.append(f"'{folder}': içinde görsel ya da video yok, atlandı")
