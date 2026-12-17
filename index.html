@@ -104,6 +104,8 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .strip>div:hover img{transform:scale(1.025)}
 .lb{user-select:none;-webkit-user-select:none;position:fixed;inset:0;z-index:20;background:rgba(10,16,29,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out;padding:32px}
 .lb.open{display:flex}
+.lb{opacity:0;transition:opacity .2s ease}.lb.show{opacity:1}   /* a short fade covers the frame a phone needs to paint a large image */
+@media (prefers-reduced-motion:reduce){.lb{transition:none}}
 .lbf{position:relative;display:flex}
 .lbn{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;padding:inherit}
 .lbn.on{display:flex}
@@ -329,7 +331,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #FF5A3C;outline-offset:3p
 <span class="cnt" id="lbCnt"></span>
 </div>
 
-<script src="works.js?v=d1944ba7"></script>
+<script src="works.js?v=4e8930ce"></script>
 <script>
 // The project list comes from works.js, which tools/build_works.py makes from the works/ folder.
 const works = window.WORKS || [];
@@ -459,8 +461,8 @@ function whenFull(it, then) {                                         // loads a
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
   if (then) it.waiting.push(then);
 }
-function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); document.documentElement.classList.add('locked'); const show = () => { lb.classList.add('open'); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
-function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbn], 0, 0); lbn.classList.remove('on'); lb.classList.remove('open'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
+function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); const show = () => { document.documentElement.classList.add('locked'); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
+function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbn], 0, 0); lbn.classList.remove('on'); lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
 function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
 let lbDown = null;
 const lbn = document.getElementById('lbn');
@@ -496,7 +498,7 @@ function endSwipe() {
     setTimeout(() => {
       for (const el of [lbImg, lbVid]) { el.style.visibility = 'hidden'; setX([el], 0, 0); }   // keep the neighbour on screen…
       stepLb(dir);
-      const done = () => { lbImg.style.visibility = lbVid.style.visibility = ''; lbn.classList.remove('on'); setX([lbn], 0, 0); lbn.innerHTML = ''; };
+      const done = () => { lbImg.style.visibility = lbVid.style.visibility = ''; requestAnimationFrame(() => requestAnimationFrame(() => { if (swipe) return; lbn.classList.remove('on'); setX([lbn], 0, 0); lbn.innerHTML = ''; })); };   // the neighbour stays underneath until the new image has painted
       if (lbImg.style.display !== 'none') decoded(lbImg, done);              // …until the new image is ready
       else done();
     }, 300);
