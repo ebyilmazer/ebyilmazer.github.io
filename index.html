@@ -398,7 +398,7 @@ document.getElementById('list').addEventListener('click', e => {
   const media = e.target.closest('.strip img, .strip [data-yt], .strip .vph');
   if (media) {
     const strip = media.closest('.strip');
-    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
+    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, th: i.dataset.full ? i.src : '', alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
     const node = media.closest('.strip > *');
     const at = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph')).indexOf(node);
     openLb(set, Math.max(0, at)); return;
@@ -430,10 +430,18 @@ function showLb() { const it = lbSet[lbI];
       ? `<iframe src="https://www.youtube.com/embed/${it.yt}?autoplay=1&rel=0&playsinline=1" title="${it.title || 'Gameplay video'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
       : `<a class="watch" href="https://www.youtube.com/watch?v=${it.yt}" target="_blank" rel="noopener">▶&nbsp; Watch on YouTube</a>`;
   } else {
-    lbVid.style.display = 'none'; lbImg.style.display = ''; lbImg.src = it.src; lbImg.alt = it.alt;
+    lbVid.style.display = 'none'; lbImg.style.display = ''; lbImg.alt = it.alt;
+    lbImg.src = it.ready || !it.th ? it.src : it.th;                     // the strip copy shows at once…
+    if (!it.ready && it.th) whenFull(it, () => { if (lbSet[lbI] === it && lb.classList.contains('open')) lbImg.src = it.src; });   // …then the original takes its place
   }
+  for (const d of [1, -1, 2]) { const n = lbSet[(lbI + d + lbSet.length) % lbSet.length]; if (n && n.th) whenFull(n); }   // fetch the neighbours ahead
   lbCnt.textContent = (lbI + 1) + ' / ' + lbSet.length;
   document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = lbSet.length > 1 ? '' : 'none'; }
+function whenFull(it, then) {                                         // loads an original once, tells when it is in
+  if (it.ready) return then && then();
+  if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
+  if (then) it.waiting.push(then);
+}
 function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); lb.classList.add('open'); document.documentElement.classList.add('locked'); document.getElementById('lbClose').focus({ focusVisible: false }); }
 function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbn], 0, 0); lbn.classList.remove('on'); lb.classList.remove('open'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
 function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
@@ -446,7 +454,7 @@ function cur() { return lbImg.style.display === 'none' ? [lbVid] : [lbImg]; }
 function fillPeek(i) {                                        // the neighbour that slides in alongside
   const it = lbSet[i], r = cur()[0].getBoundingClientRect();
   if (it.yt || it.ph) lbn.innerHTML = `<div class="ph" style="width:${r.width}px;height:${r.height}px;${it.yt ? `background-image:url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)` : ''}"></div>`;
-  else lbn.innerHTML = `<img src="${it.src}" alt="">`;
+  else lbn.innerHTML = `<img src="${it.ready || !it.th ? it.src : it.th}" alt="">`;
   lbn.classList.add('on');
 }
 lb.addEventListener('pointerdown', e => {
