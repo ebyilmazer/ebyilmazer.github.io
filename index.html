@@ -410,7 +410,8 @@ document.getElementById('list').addEventListener('click', e => {
   const s = b.closest('article').querySelector('.strip');
   goStep(s, +b.dataset.dir);
 });
-const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCnt = document.getElementById('lbCnt');
+let lbImg = document.getElementById('lbImg');
+const lb = document.getElementById('lb'), lbCnt = document.getElementById('lbCnt');
 let lbSet = [], lbI = 0, lbBack = null;
 const lbVid = document.getElementById('lbVid');
 const canEmbed = location.protocol === 'http:' || location.protocol === 'https:';
@@ -440,7 +441,14 @@ function showLb() { const it = lbSet[lbI];
 function upgrade(it) {                                                // swap in the original, never mid-swipe or mid-slide
   if (lbSet[lbI] !== it || !lb.classList.contains('open') || lbImg.src.endsWith(it.src.split('/').pop())) return;
   if (swipe || lbImg.style.visibility === 'hidden') return setTimeout(() => upgrade(it), 120);
-  lbImg.src = it.src;
+  const n = lbImg.cloneNode(false);                                    // a second image, painted off to the side…
+  n.src = it.src;
+  const put = () => {
+    if (lbSet[lbI] !== it || !lb.classList.contains('open')) return;
+    if (swipe || lbImg.style.visibility === 'hidden') return setTimeout(put, 120);
+    n.style.cssText = lbImg.style.cssText; lbImg.replaceWith(n); lbImg = n;   // …then swapped in whole, so nothing blinks
+  };
+  n.decode ? n.decode().then(put, put) : put();
 }
 function decoded(img, then) {                                         // waits until whatever the image now shows is ready to paint
   const src = img.src, again = () => img.src === src ? then() : decoded(img, then);
@@ -451,7 +459,7 @@ function whenFull(it, then) {                                         // loads a
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
   if (then) it.waiting.push(then);
 }
-function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); lb.classList.add('open'); document.documentElement.classList.add('locked'); document.getElementById('lbClose').focus({ focusVisible: false }); }
+function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); document.documentElement.classList.add('locked'); const show = () => { lb.classList.add('open'); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
 function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbn], 0, 0); lbn.classList.remove('on'); lb.classList.remove('open'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
 function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
 let lbDown = null;
