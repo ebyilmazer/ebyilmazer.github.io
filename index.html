@@ -432,11 +432,20 @@ function showLb() { const it = lbSet[lbI];
   } else {
     lbVid.style.display = 'none'; lbImg.style.display = ''; lbImg.alt = it.alt;
     lbImg.src = it.ready || !it.th ? it.src : it.th;                     // the strip copy shows at once…
-    if (!it.ready && it.th) whenFull(it, () => { if (lbSet[lbI] === it && lb.classList.contains('open')) lbImg.src = it.src; });   // …then the original takes its place
+    if (!it.ready && it.th) whenFull(it, () => upgrade(it));             // …then the original takes its place
   }
   for (const d of [1, -1, 2]) { const n = lbSet[(lbI + d + lbSet.length) % lbSet.length]; if (n && n.th) whenFull(n); }   // fetch the neighbours ahead
   lbCnt.textContent = (lbI + 1) + ' / ' + lbSet.length;
   document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = lbSet.length > 1 ? '' : 'none'; }
+function upgrade(it) {                                                // swap in the original, never mid-swipe or mid-slide
+  if (lbSet[lbI] !== it || !lb.classList.contains('open') || lbImg.src.endsWith(it.src.split('/').pop())) return;
+  if (swipe || lbImg.style.visibility === 'hidden') return setTimeout(() => upgrade(it), 120);
+  lbImg.src = it.src;
+}
+function decoded(img, then) {                                         // waits until whatever the image now shows is ready to paint
+  const src = img.src, again = () => img.src === src ? then() : decoded(img, then);
+  img.decode ? img.decode().then(again, again) : then();
+}
 function whenFull(it, then) {                                         // loads an original once, tells when it is in
   if (it.ready) return then && then();
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
@@ -480,7 +489,7 @@ function endSwipe() {
       for (const el of [lbImg, lbVid]) { el.style.visibility = 'hidden'; setX([el], 0, 0); }   // keep the neighbour on screen…
       stepLb(dir);
       const done = () => { lbImg.style.visibility = lbVid.style.visibility = ''; lbn.classList.remove('on'); setX([lbn], 0, 0); lbn.innerHTML = ''; };
-      if (lbImg.style.display !== 'none' && lbImg.decode) lbImg.decode().then(done, done);   // …until the new image is ready
+      if (lbImg.style.display !== 'none') decoded(lbImg, done);              // …until the new image is ready
       else done();
     }, 300);
   } else {                                                    // not far enough: both spring back
