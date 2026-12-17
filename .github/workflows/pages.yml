@@ -28,7 +28,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build project list
-        run: python tools/build_works.py
+        run: |
+          pip install pillow
+          python tools/build_works.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

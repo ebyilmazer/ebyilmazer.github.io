@@ -16,6 +16,11 @@ import re
 import sys
 from urllib.parse import quote
 
+try:
+    from PIL import Image          # GitHub installs this; without it the strip just uses the originals
+except ImportError:
+    Image = None
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKS = os.path.join(ROOT, "works")
 IMAGE = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -35,6 +40,27 @@ def version(path):
     """A short fingerprint of the file, so browsers fetch it again whenever it changes."""
     with open(path, "rb") as f:
         return hashlib.sha1(f.read()).hexdigest()[:8]
+
+
+def thumbnail(path, width):
+    """A lighter copy for the strip, sized for sharp display on high-density screens.
+    The original, untouched, still opens in the large view."""
+    if Image is None:
+        return None
+    try:
+        with Image.open(path) as im:
+            if im.width < width * 1.25:
+                return None            # already about strip size
+            name = version(path) + f"-{width}.webp"
+            out = os.path.join(ROOT, "thumbs", name)
+            if not os.path.exists(out):
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+                im.resize((width, round(im.height * width / im.width)), Image.LANCZOS).save(out, "WEBP", quality=85, method=6)
+            return "thumbs/" + name
+    except Exception as e:
+        problems.append(f"'{os.path.relpath(path, WORKS)}': küçük kopya yapılamadı ({e}), orijinali kullanılacak")
+        return None
 
 
 def read_lines(path):
@@ -67,7 +93,7 @@ for folder in folders:
     else:
         problems.append(f"'{folder}': info.txt yok")
 
-    items = []
+    items, pending_thumbs = [], []
     for name in os.listdir(path):
         stem, ext = os.path.splitext(name)
         ext = ext.lower()
@@ -79,6 +105,7 @@ for folder in folders:
                 problems.append(f"'{folder}/{name}': numara yok, atlandı")
                 continue
             items.append((n, name, url("works", folder, name) + "?v=" + version(os.path.join(path, name))))
+            pending_thumbs.append(len(items) - 1)
         elif ext == ".txt":
             if n is None:
                 continue
@@ -90,6 +117,12 @@ for folder in folders:
                 problems.append(f"'{folder}/{name}': içinde YouTube linki bulunamadı")
         elif ext in (".psd", ".tif", ".tiff", ".exr", ".tga"):
             problems.append(f"'{folder}/{name}': bu format sitede gösterilemez, JPG ya da PNG olarak kaydet")
+    width = 1600 if landscape else 960
+    for k in pending_thumbs:
+        n, name, full = items[k]
+        th = thumbnail(os.path.join(path, name), width)
+        if th:
+            items[k] = (n, name, {"img": full, "th": th})
     items.sort(key=lambda x: (x[0], x[1].lower()))
     if not items:
         problems.append(f"'{folder}': içinde görsel ya da video yok, atlandı")

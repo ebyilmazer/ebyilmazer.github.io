@@ -329,7 +329,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #FF5A3C;outline-offset:3p
 <span class="cnt" id="lbCnt"></span>
 </div>
 
-<script src="works.js?v=dc503ce3"></script>
+<script src="works.js?v=d1944ba7"></script>
 <script>
 // The project list comes from works.js, which tools/build_works.py makes from the works/ folder.
 const works = window.WORKS || [];
@@ -345,6 +345,7 @@ function card(w, i) {
   const scrolls = media.length > full;
   let n = 0;
   const items = media.map((m, k) => {
+    if (m && m.img) return `<div><img src="${m.th}" data-full="${m.img}" alt="${esc(w.title)} screenshot ${++n}" loading="lazy"></div>`;
     if (m && typeof m === 'object') return m.yt
       ? `<div><button type="button" class="poster" data-yt="${m.yt}" aria-label="Play ${esc(w.title)} video" style="background-image:url(https://i.ytimg.com/vi/${m.yt}/hqdefault.jpg)"><span class="yt"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></button></div>`
       : `<div class="vph" role="img" aria-label="${esc(w.title)} video" style="background:${tint[0]}"><span class="yt"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></div>`;
@@ -359,6 +360,11 @@ function card(w, i) {
 <div class="cq${scrolls ? ' has-nav' : ''}"><div class="strip${scrolls ? ' bleed' : ''}${w.landscape ? ' land' : ''}">${items}</div>${scrolls ? `<button type="button" class="nav l" data-dir="-1" aria-label="Previous images">${chev('M28 6L8 32l20 26')}</button><button type="button" class="nav r" data-dir="1" aria-label="Next images">${chev('M8 6l20 26L8 58')}</button>` : ''}</div>${scrolls ? `<div class="dots"></div>` : ''}
 </article>`;
 }
+// Start fetching the full-size image as soon as the pointer rests on its card, so the large view opens sharp.
+document.addEventListener('pointerover', e => {
+  const i = e.target.closest && e.target.closest('.strip img[data-full]');
+  if (i && !i.dataset.warm) { i.dataset.warm = 1; new Image().src = i.dataset.full; }
+});
 // Load a strip's images when it gets near the screen, not only when each image is scrolled into view.
 const preload = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
@@ -392,7 +398,7 @@ document.getElementById('list').addEventListener('click', e => {
   const media = e.target.closest('.strip img, .strip [data-yt], .strip .vph');
   if (media) {
     const strip = media.closest('.strip');
-    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.src, alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
+    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
     const node = media.closest('.strip > *');
     const at = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph')).indexOf(node);
     openLb(set, Math.max(0, at)); return;
