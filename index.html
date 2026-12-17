@@ -461,50 +461,77 @@ function whenFull(it, then) {                                         // loads a
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
   if (then) it.waiting.push(then);
 }
-function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); const show = () => { document.documentElement.classList.add('locked'); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
-function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbn], 0, 0); lbn.classList.remove('on'); lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
-function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
+function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); const show = () => { document.documentElement.classList.add('locked'); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); if (touchUI.matches) prepPeeks(); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
+function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbnNext, lbnPrev], 0, 0); for (const l of [lbnNext, lbnPrev]) { l.classList.remove('on'); l.innerHTML = ''; l.dataset.key = ''; } handing = false; lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
+function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); if (touchUI.matches) prepPeeks(); }
 let lbDown = null;
-const lbn = document.getElementById('lbn');
+// Phones: the previous and next images wait, already drawn, just off either side of the screen,
+// so a swipe only ever moves pictures that are on screen and painted. Nothing is loaded or drawn mid-swipe.
+let lbnNext = document.getElementById('lbn'), lbnPrev = lbnNext.cloneNode(false);
+lbnPrev.removeAttribute('id'); lbnNext.after(lbnPrev);
+let lbn = lbnNext, handing = false;
 let swipe = null;
 const ease = 'cubic-bezier(.22,.8,.3,1)';
 function setX(els, x, ms) { for (const el of els) { el.style.transition = ms ? `transform ${ms}ms ${ease}` : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; } }
 function cur() { return lbImg.style.display === 'none' ? [lbVid] : [lbImg]; }
-function fillPeek(i) {                                        // the neighbour that slides in alongside
-  const it = lbSet[i], r = cur()[0].getBoundingClientRect();
-  if (it.yt || it.ph) lbn.innerHTML = `<div class="ph" style="width:${r.width}px;height:${r.height}px;${it.yt ? `background-image:url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)` : ''}"></div>`;
-  else lbn.innerHTML = `<img src="${it.ready || !it.th ? it.src : it.th}" alt="">`;
-  lbn.classList.add('on');
+function fillPeek(layer, i) {
+  const it = lbSet[i], key = it.yt || it.src || 'ph:' + i;
+  if (layer.dataset.key !== key) {                            // same picture already there: leave it, it is painted
+    const r = cur()[0].getBoundingClientRect();
+    layer.innerHTML = it.yt || it.ph
+      ? `<div class="ph" style="width:${r.width}px;height:${r.height}px;${it.yt ? `background-image:url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)` : ''}"></div>`
+      : `<img src="${it.src}" alt="" decoding="sync">`;
+    layer.dataset.key = key;
+  }
+  layer.classList.add('on');
+}
+function prepPeeks() {                                        // park both neighbours just off screen
+  if (handing || !lb.classList.contains('open') && !lbSet.length) return;
+  if (lbSet.length < 2) { for (const l of [lbnNext, lbnPrev]) { l.classList.remove('on'); l.innerHTML = ''; l.dataset.key = ''; } return; }
+  fillPeek(lbnNext, (lbI + 1) % lbSet.length); fillPeek(lbnPrev, (lbI - 1 + lbSet.length) % lbSet.length);
+  setX([lbnNext], innerWidth, 0); setX([lbnPrev], -innerWidth, 0);
 }
 lb.addEventListener('pointerdown', e => {
   lbDown = { x: e.clientX, y: e.clientY };
-  if (e.pointerType !== 'mouse' && lbSet.length > 1) swipe = { x: e.clientX, dx: 0, dir: 0 };
+  if (e.pointerType !== 'mouse' && lbSet.length > 1 && !handing) { swipe = { x: e.clientX, dx: 0, dir: 0 }; if (!lbnNext.classList.contains('on')) prepPeeks(); }
 });
 lb.addEventListener('pointermove', e => {
   if (!swipe) return;
   swipe.dx = e.clientX - swipe.x;
   const dir = swipe.dx < 0 ? 1 : -1;
-  if (Math.abs(swipe.dx) > 4 && dir !== swipe.dir) { swipe.dir = dir; fillPeek((lbI + dir + lbSet.length) % lbSet.length); }
+  if (Math.abs(swipe.dx) > 4 && dir !== swipe.dir) {
+    if (swipe.dir) setX([lbn], swipe.dir * innerWidth, 0);   // changed direction: the other one goes back to its place
+    swipe.dir = dir; lbn = dir > 0 ? lbnNext : lbnPrev;
+  }
   setX(cur(), swipe.dx, 0);
-  if (swipe.dir) setX([lbn], swipe.dx + swipe.dir * innerWidth, 0);   // the next one follows right behind
+  if (swipe.dir) setX([lbn], swipe.dx + swipe.dir * innerWidth, 0);   // the neighbour follows right behind
 });
 function endSwipe() {
   if (!swipe) return;
   const { dx, dir } = swipe; swipe = null;
   if (!dir) return;
-  const W = innerWidth;
+  const W = innerWidth, other = lbn === lbnNext ? lbnPrev : lbnNext;
   if (Math.abs(dx) > 60) {                                    // far enough: both glide together
+    handing = true;
     setX(cur(), -dir * W, 300); setX([lbn], 0, 300);
     setTimeout(() => {
-      for (const el of [lbImg, lbVid]) { el.style.visibility = 'hidden'; setX([el], 0, 0); }   // keep the neighbour on screen…
+      // The neighbour now fills the screen. The viewer's own image switches to the same picture
+      // underneath it out of sight, and the neighbour is only moved away once that is painted.
+      for (const el of [lbImg, lbVid]) { el.style.visibility = 'hidden'; setX([el], 0, 0); }
       stepLb(dir);
-      const done = () => { lbImg.style.visibility = lbVid.style.visibility = ''; requestAnimationFrame(() => requestAnimationFrame(() => { if (swipe) return; lbn.classList.remove('on'); setX([lbn], 0, 0); lbn.innerHTML = ''; })); };   // the neighbour stays underneath until the new image has painted
-      if (lbImg.style.display !== 'none') decoded(lbImg, done);              // …until the new image is ready
+      const done = () => {
+        lbImg.style.visibility = lbVid.style.visibility = '';
+        setTimeout(() => {
+          // The picture we just left is the new neighbour on the side we came from: it is already drawn, so reuse it.
+          if (dir > 0) { lbnPrev = lbn; lbnNext = other; } else { lbnNext = lbn; lbnPrev = other; }
+          handing = false; prepPeeks();
+        }, 200);
+      };
+      if (lbImg.style.display !== 'none') decoded(lbImg, done);
       else done();
-    }, 300);
+    }, 320);
   } else {                                                    // not far enough: both spring back
     setX(cur(), 0, 240); setX([lbn], dir * W, 240);
-    setTimeout(() => { lbn.classList.remove('on'); lbn.innerHTML = ''; }, 240);
   }
 }
 lb.addEventListener('pointerup', endSwipe);
