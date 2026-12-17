@@ -403,6 +403,7 @@ document.getElementById('list').addEventListener('click', e => {
     const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, th: i.dataset.full ? i.src : '', alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
     const node = media.closest('.strip > *');
     const at = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph')).indexOf(node);
+    lbStrip = strip; lbNodes = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph'));
     openLb(set, Math.max(0, at)); return;
   }
   const dot = e.target.closest('[data-dot]');
@@ -462,14 +463,26 @@ function whenFull(it, then) {                                         // loads a
   if (then) it.waiting.push(then);
 }
 function openLb(set, i) { lbSet = set; lbI = i; lbBack = document.activeElement; showLb(); const show = () => { document.documentElement.classList.add('locked'); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); if (touchUI.matches) prepPeeks(); document.getElementById('lbClose').focus({ focusVisible: false }); }; lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
-function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbnNext, lbnPrev], 0, 0); for (const l of [lbnNext, lbnPrev]) { l.classList.remove('on'); l.innerHTML = ''; l.dataset.key = ''; } handing = false; lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
+let lbStrip = null, lbNodes = [];
+function syncStrip() {                                        // the strip behind shows the image you closed on
+  const s = lbStrip, node = lbNodes[lbI];
+  if (!s || !node) return;
+  const W = s.clientWidth, a = node.offsetLeft - s.firstElementChild.offsetLeft, b = a + node.offsetWidth;
+  if (a >= s.scrollLeft - 1 && b <= s.scrollLeft + W + 1) return;   // already fully in view: leave it
+  stopGlide(s);
+  if (touchUI.matches) { s.scrollLeft = a - (W - node.offsetWidth) / 2; return; }   // phones: the browser snaps it into place
+  const p = snaps(s), fit = p.filter(x => a >= x - 1 && b <= x + W + 1);
+  s.scrollLeft = fit.length ? fit[nearest(fit, s.scrollLeft)] : p[nearest(p, a)];
+  edges(s);
+}
+function closeLb() { lbVid.innerHTML = ''; setX([lbImg, lbVid, lbnNext, lbnPrev], 0, 0); for (const l of [lbnNext, lbnPrev]) { l.classList.remove('on'); l.innerHTML = ''; l.dataset.key = ''; } handing = false; held = []; swipe = null; syncStrip(); lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
 function stepLb(d) { lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); if (touchUI.matches) prepPeeks(); }
 let lbDown = null;
 // Phones: the previous and next images wait, already drawn, just off either side of the screen,
 // so a swipe only ever moves pictures that are on screen and painted. Nothing is loaded or drawn mid-swipe.
 let lbnNext = document.getElementById('lbn'), lbnPrev = lbnNext.cloneNode(false);
 lbnPrev.removeAttribute('id'); lbnNext.after(lbnPrev);
-let lbn = lbnNext, handing = false;
+let lbn = lbnNext, handing = false, held = [];   // held: touches that came while the last swipe was still settling, in order
 let swipe = null;
 const ease = 'cubic-bezier(.22,.8,.3,1)';
 function setX(els, x, ms) { for (const el of els) { el.style.transition = ms ? `transform ${ms}ms ${ease}` : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; } }
@@ -493,11 +506,13 @@ function prepPeeks() {                                        // park both neigh
 }
 lb.addEventListener('pointerdown', e => {
   lbDown = { x: e.clientX, y: e.clientY };
-  if (e.pointerType !== 'mouse' && lbSet.length > 1 && !handing) { swipe = { x: e.clientX, dx: 0, dir: 0 }; if (!lbnNext.classList.contains('on')) prepPeeks(); }
+  if (e.pointerType === 'mouse' || lbSet.length < 2) return;
+  if (handing) { held.push({ x0: e.clientX, x: e.clientX, t: performance.now(), up: false }); return; }   // not lost: picked up the moment the last swipe settles
+  swipe = { x: e.clientX, dx: 0, dir: 0, t: performance.now() }; if (!lbnNext.classList.contains('on')) prepPeeks();
 });
-lb.addEventListener('pointermove', e => {
-  if (!swipe) return;
-  swipe.dx = e.clientX - swipe.x;
+lb.addEventListener('pointermove', e => { const h = held[held.length - 1]; if (h && !h.up) h.x = e.clientX; else if (swipe) moveTo(e.clientX); });
+function moveTo(x) {
+  swipe.dx = x - swipe.x;
   const dir = swipe.dx < 0 ? 1 : -1;
   if (Math.abs(swipe.dx) > 4 && dir !== swipe.dir) {
     if (swipe.dir) setX([lbn], swipe.dir * innerWidth, 0);   // changed direction: the other one goes back to its place
@@ -505,13 +520,22 @@ lb.addEventListener('pointermove', e => {
   }
   setX(cur(), swipe.dx, 0);
   if (swipe.dir) setX([lbn], swipe.dx + swipe.dir * innerWidth, 0);   // the neighbour follows right behind
-});
+}
+function resume() {                                           // carry on with a touch that arrived during the last swipe
+  const h = held.shift();
+  if (!h || !lb.classList.contains('open')) { held = []; return; }
+  swipe = { x: h.x0, dx: 0, dir: 0, t: h.t };
+  if (h.x !== h.x0) moveTo(h.x);
+  if (h.up) endSwipe();                                       // already let go: finish it now
+}
 function endSwipe() {
+  const h = held[held.length - 1]; if (h && !h.up) { h.up = true; return; }
   if (!swipe) return;
-  const { dx, dir } = swipe; swipe = null;
+  const { dx, dir, t } = swipe; swipe = null;
+  const quick = Math.abs(dx) > 24 && Math.abs(dx) / Math.max(1, performance.now() - t) > 0.35;   // a short, fast flick counts too
   if (!dir) return;
   const W = innerWidth, other = lbn === lbnNext ? lbnPrev : lbnNext;
-  if (Math.abs(dx) > 60) {                                    // far enough: both glide together
+  if (Math.abs(dx) > 60 || quick) {                           // far enough, or flicked: both glide together
     handing = true;
     setX(cur(), -dir * W, 300); setX([lbn], 0, 300);
     setTimeout(() => {
@@ -524,12 +548,12 @@ function endSwipe() {
         setTimeout(() => {
           // The picture we just left is the new neighbour on the side we came from: it is already drawn, so reuse it.
           if (dir > 0) { lbnPrev = lbn; lbnNext = other; } else { lbnNext = lbn; lbnPrev = other; }
-          handing = false; prepPeeks();
-        }, 200);
+          handing = false; prepPeeks(); resume();
+        }, 60);
       };
       if (lbImg.style.display !== 'none') decoded(lbImg, done);
       else done();
-    }, 320);
+    }, 300);
   } else {                                                    // not far enough: both spring back
     setX(cur(), 0, 240); setX([lbn], dir * W, 240);
   }
