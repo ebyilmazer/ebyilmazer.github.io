@@ -520,13 +520,13 @@ function renderSlide(el, i) {
       : `<button type="button" class="play" data-play="${it.yt}" aria-label="Play video"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>`}</div>`;
   } else { el.innerHTML = `<img src="${it.src}" alt="${it.alt || ''}" decoding="sync">`; el.firstElementChild.onload = () => { if (slides && el === slides.cur) placeArrows(); }; }
 }
-function placeArrows() {                                     // the arrows sit right beside the picture, as tall as it
+function placeArrows() {                                     // the arrows sit right beside the picture, centred on it
   if (!touchMode || !slides) return;
   const c = slides.cur.firstElementChild; if (!c) return;
   const r = c.getBoundingClientRect(); if (!r.height) return;
   const W = innerWidth, gutter = (W - r.width) / 2, aw = Math.max(40, Math.min(gutter, 96));
   const st = lb.style;
-  st.setProperty('--at', r.top + 'px'); st.setProperty('--ah', r.height + 'px'); st.setProperty('--aw', aw + 'px');
+  st.setProperty('--at', (r.top + r.height / 2 - 54) + 'px'); st.setProperty('--ah', '108px'); st.setProperty('--aw', aw + 'px');   // three arrows tall, centred on the picture
   st.setProperty('--al', Math.max(0, gutter - aw) + 'px'); st.setProperty('--ar', Math.min(W - aw, W - gutter) + 'px');
 }
 addEventListener('resize', placeArrows);
@@ -551,7 +551,7 @@ function go(dir) {                                            // slide to the ne
   const W = innerWidth, inc = dir > 0 ? slides.next : slides.prev;
   setX([slides.cur], -dir * W, 300); setX([inc], 0, 300); setX([dir > 0 ? slides.prev : slides.next], -dir * 2 * W, 300);
   lbI = (lbI + dir + lbSet.length) % lbSet.length; count();
-  requestAnimationFrame(() => { const c = inc.firstElementChild; if (c) { const r = c.getBoundingClientRect(); lb.style.setProperty('--at', r.top + 'px'); lb.style.setProperty('--ah', r.height + 'px'); } });
+  requestAnimationFrame(() => { const c = inc.firstElementChild; if (c) { const r = c.getBoundingClientRect(); lb.style.setProperty('--at', (r.top + r.height / 2 - 54) + 'px'); } });
   sliding = { dir, timer: setTimeout(settle, 320) };
 }
 function settle() {                                           // after a slide: rotate the three, refill the one now off screen
