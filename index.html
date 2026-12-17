@@ -111,9 +111,10 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .lbn.on{display:flex}
 .lb.touch #lbImg,.lb.touch #lbVid{display:none!important}
 .lbn .lbv{pointer-events:auto}
-.lb.touch .l,.lb.touch .r{position:fixed;top:auto;bottom:4px;width:56px;height:48px;transform:none;padding:0;justify-content:center}
-.lb.touch .l{left:calc(50% - 96px)}.lb.touch .r{right:calc(50% - 96px)}
-.lb.touch .l svg,.lb.touch .r svg{width:16px;height:30px}
+.lb.touch .l,.lb.touch .r{position:fixed;top:var(--at,30%);bottom:auto;left:var(--al,0);right:auto;width:var(--aw,44px);height:var(--ah,40%);transform:none;padding:0;justify-content:center}
+.lb.touch .r{left:var(--ar,auto)}
+.lb.touch .l svg,.lb.touch .r svg{width:20px;height:36px}
+.lb.touch .lbn img{max-width:calc(100vw - 88px)}   /* always room for an arrow on each side */
 .lb.touch .cnt{bottom:14px}
 .lbn .ph{background:#000 center/cover no-repeat;border-radius:16px;position:relative}
 .lbv .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:60px;border-radius:16px;border:0;background:#FF0000;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -477,7 +478,7 @@ function openLb(set, i) {
   if (touchUI.matches) {                                      // phones: slides
     openSlides(); count();
     document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = lbSet.length > 1 ? '' : 'none';
-    const img = slides.cur.querySelector('img'); img ? decoded(img, show) : show();
+    const img = slides.cur.querySelector('img'); const ready = () => { show(); placeArrows(); }; img ? decoded(img, ready) : ready();
   } else { showLb(); lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
 }
 let lbStrip = null, lbNodes = [];
@@ -504,7 +505,7 @@ function setX(els, x, ms) { for (const el of els) { el.style.transition = ms ? `
 const slideEls = (() => { const a = document.getElementById('lbn'), b = a.cloneNode(false), c = a.cloneNode(false); b.removeAttribute('id'); c.removeAttribute('id'); a.after(b, c); return [a, b, c]; })();
 function frameSize() {                                        // a video takes the shape of the project's images
   const ref = lbSet.find(x => x.w && x.h), r = ref ? ref.h / ref.w : 16 / 9, small = innerWidth <= 760;
-  const maxW = small ? innerWidth - 24 : Math.min(innerWidth - 320, 1600), maxH = innerHeight * (small ? .78 : .9);
+  const maxW = small ? innerWidth - (touchMode ? 88 : 24) : Math.min(innerWidth - 320, 1600), maxH = innerHeight * (small ? .78 : .9);
   const w = Math.min(maxW, maxH / r); return [Math.round(w), Math.round(w * r)];
 }
 function renderSlide(el, i) {
@@ -517,8 +518,18 @@ function renderSlide(el, i) {
     el.innerHTML = `<div class="lbv" style="display:block;width:${w}px;height:${h}px;aspect-ratio:auto;${it.yt ? `background-image:url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)` : ''}">${it.ph
       ? '<span class="watch" style="pointer-events:none">▶&nbsp; Video</span>'
       : `<button type="button" class="play" data-play="${it.yt}" aria-label="Play video"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>`}</div>`;
-  } else el.innerHTML = `<img src="${it.src}" alt="${it.alt || ''}" decoding="sync">`;
+  } else { el.innerHTML = `<img src="${it.src}" alt="${it.alt || ''}" decoding="sync">`; el.firstElementChild.onload = () => { if (slides && el === slides.cur) placeArrows(); }; }
 }
+function placeArrows() {                                     // the arrows sit right beside the picture, as tall as it
+  if (!touchMode || !slides) return;
+  const c = slides.cur.firstElementChild; if (!c) return;
+  const r = c.getBoundingClientRect(); if (!r.height) return;
+  const W = innerWidth, gutter = (W - r.width) / 2, aw = Math.max(40, Math.min(gutter, 96));
+  const st = lb.style;
+  st.setProperty('--at', r.top + 'px'); st.setProperty('--ah', r.height + 'px'); st.setProperty('--aw', aw + 'px');
+  st.setProperty('--al', Math.max(0, gutter - aw) + 'px'); st.setProperty('--ar', Math.min(W - aw, W - gutter) + 'px');
+}
+addEventListener('resize', placeArrows);
 function place(ms) { const W = innerWidth; setX([slides.prev], -W, ms); setX([slides.cur], 0, ms); setX([slides.next], W, ms); }
 function openSlides() {
   touchMode = true; lb.classList.add('touch');
@@ -530,6 +541,7 @@ function openSlides() {
   place(0);
 }
 function closeSlides() {
+  for (const v of ['--at', '--ah', '--aw', '--al', '--ar']) lb.style.removeProperty(v);
   if (sliding) clearTimeout(sliding.timer); sliding = null; swipe = null; touchMode = false; lb.classList.remove('touch');
   for (const el of slideEls) { el.classList.remove('on'); el.innerHTML = ''; el.dataset.key = ''; setX([el], 0, 0); }
 }
@@ -539,6 +551,7 @@ function go(dir) {                                            // slide to the ne
   const W = innerWidth, inc = dir > 0 ? slides.next : slides.prev;
   setX([slides.cur], -dir * W, 300); setX([inc], 0, 300); setX([dir > 0 ? slides.prev : slides.next], -dir * 2 * W, 300);
   lbI = (lbI + dir + lbSet.length) % lbSet.length; count();
+  requestAnimationFrame(() => { const c = inc.firstElementChild; if (c) { const r = c.getBoundingClientRect(); lb.style.setProperty('--at', r.top + 'px'); lb.style.setProperty('--ah', r.height + 'px'); } });
   sliding = { dir, timer: setTimeout(settle, 320) };
 }
 function settle() {                                           // after a slide: rotate the three, refill the one now off screen
@@ -548,7 +561,7 @@ function settle() {                                           // after a slide: 
   const gone = dir > 0 ? slides.prev : slides.next;            // the slide we just left: stop a playing video in it
   if (gone.querySelector('iframe')) renderSlide(gone, lbI - dir);
   renderSlide(dir > 0 ? slides.next : slides.prev, lbI + dir);      // the far one comes round to the other side, off screen
-  place(0);
+  place(0); placeArrows();
 }
 lb.addEventListener('pointerdown', e => {
   lbDown = { x: e.clientX, y: e.clientY };
