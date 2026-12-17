@@ -359,6 +359,12 @@ function card(w, i) {
 <div class="cq${scrolls ? ' has-nav' : ''}"><div class="strip${scrolls ? ' bleed' : ''}${w.landscape ? ' land' : ''}">${items}</div>${scrolls ? `<button type="button" class="nav l" data-dir="-1" aria-label="Previous images">${chev('M28 6L8 32l20 26')}</button><button type="button" class="nav r" data-dir="1" aria-label="Next images">${chev('M8 6l20 26L8 58')}</button>` : ''}</div>${scrolls ? `<div class="dots"></div>` : ''}
 </article>`;
 }
+// Load a strip's images when it gets near the screen, not only when each image is scrolled into view.
+const preload = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.querySelectorAll('img[loading="lazy"]').forEach(i => i.loading = 'eager');
+  preload.unobserve(e.target);
+}), { rootMargin: '800px 0px' });
 function render() {
   document.getElementById('list').innerHTML = works.slice(0, shown).map(card).join('');
   const more = document.getElementById('more');
@@ -367,6 +373,7 @@ function render() {
     : '';
   more.style.padding = shown < works.length ? '' : '0 0 120px';
   requestAnimationFrame(() => document.querySelectorAll('.strip').forEach(edges));
+  document.querySelectorAll('.strip').forEach(s => preload.observe(s));
   const load = document.getElementById('load');
   if (load) load.onclick = () => {
     const left = works.length - shown;
@@ -613,5 +620,6 @@ tgl.addEventListener('click', () => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTgl);
 syncTgl();
 </script>
+<script data-goatcounter="https://ebyilmazer.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
