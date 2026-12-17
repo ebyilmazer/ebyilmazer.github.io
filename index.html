@@ -385,8 +385,10 @@ function render() {
   const more = document.getElementById('more');
   more.innerHTML = shown < works.length
     ? `<button type="button" id="load">Load more works <b>${arrow('M12 5v14M6 13l6 6 6-6')}</b></button>`
-    : '';
-  more.style.padding = shown < works.length ? '' : '0 0 120px';
+    : works.length > FIRST
+      ? `<button type="button" id="less">Show fewer works <b>${arrow('M12 19V5M6 11l6-6 6 6')}</b></button>`
+      : '';
+  more.style.padding = works.length > FIRST ? '' : '0 0 120px';
   requestAnimationFrame(() => document.querySelectorAll('.strip').forEach(edges));
   document.querySelectorAll('.strip').forEach(s => preload.observe(s));
   const load = document.getElementById('load');
@@ -394,6 +396,14 @@ function render() {
     const left = works.length - shown;
     shown += left - 5 <= 3 ? left : 5;           // 5 more each time; if only a few would be left over, show them all
     render();
+  };
+  const less = document.getElementById('less');
+  if (less) less.onclick = () => {
+    // Fold back to the first projects, keeping the button where it was on screen so the page does not jump.
+    const before = more.getBoundingClientRect().top;
+    shown = FIRST; render();
+    window.scrollTo({ top: scrollY + more.getBoundingClientRect().top - before, behavior: 'instant' });
+    document.getElementById('load')?.focus({ focusVisible: false });
   };
 }
 render();
