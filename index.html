@@ -154,7 +154,7 @@ html.locked,html.locked body{overflow:hidden}
 .strip iframe{width:100%;height:100%;border:0;display:block}
 .vph{position:relative;display:flex;align-items:center;justify-content:center}
 .vph .yt{width:72px;height:50px;border-radius:14px;background:#FF0000;display:flex;align-items:center;justify-content:center}
-.more{display:flex;flex-direction:column;align-items:center;gap:14px;padding:56px 0 120px}
+.more{overflow-anchor:none;display:flex;flex-direction:column;align-items:center;gap:14px;padding:56px 0 120px}
 .more button{display:inline-flex;align-items:center;gap:16px;height:64px;padding:0 12px 0 28px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:800;font-size:17px;cursor:pointer}
 .more button b{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#FF5A3C;color:#FFF8F0}
 .more small{font-size:14px;font-weight:600;color:var(--mut)}
@@ -386,8 +386,10 @@ const preload = new IntersectionObserver(es => es.forEach(e => {
   e.target.querySelectorAll('img[loading="lazy"]').forEach(i => i.loading = 'eager');
   preload.unobserve(e.target);
 }), { rootMargin: '800px 0px' });
-function render() {
-  document.getElementById('list').innerHTML = works.slice(0, shown).map(card).join('');
+function render(from) {
+  const list = document.getElementById('list');
+  if (from) list.insertAdjacentHTML('beforeend', works.slice(from, shown).map((w, k) => card(w, from + k)).join(''));   // add only the new projects, keep the ones on screen
+  else list.innerHTML = works.slice(0, shown).map(card).join('');
   const more = document.getElementById('more');
   more.innerHTML = shown < works.length
     ? `<button type="button" id="load">Load more works <b>${arrow('M12 5v14M6 13l6 6 6-6')}</b></button>`
@@ -400,8 +402,12 @@ function render() {
   const load = document.getElementById('load');
   if (load) load.onclick = () => {
     const left = works.length - shown;
+    const y = scrollY, from = shown;
     shown += left - 5 <= 3 ? left : 5;           // 5 more each time; if only a few would be left over, show them all
-    render();
+    render(from);
+    // Stay where the visitor was: phones otherwise follow the button down to the new end of the page.
+    window.scrollTo({ top: y, behavior: 'instant' });
+    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
   };
   const less = document.getElementById('less');
   if (less) less.onclick = () => {
