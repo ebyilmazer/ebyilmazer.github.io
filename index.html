@@ -468,9 +468,9 @@ function showLb() { const it = lbSet[lbI];
   lbVid.innerHTML = '';                                                  // leaving a video stops it
   if (it.yt || it.ph) {
     lbImg.style.display = 'none'; lbVid.style.display = 'block';
-    const ref = lbSet.find(x => x.w && x.h);                              // same frame as the project's images
-    lbVid.style.aspectRatio = ref ? ref.w + ' / ' + ref.h : '9 / 16';
-    lbVid.style.height = ref ? `min(${innerWidth <= 760 ? '82vh' : '90vh'}, calc(var(--lbw) * ${ref.h / ref.w}))` : '';
+    // the video's own 9:16 frame, as tall as the images get, so YouTube shows it without black bars
+    lbVid.style.aspectRatio = '9 / 16';
+    lbVid.style.height = innerWidth <= 760 ? 'min(78vh, calc((100vw - 24px) * 16 / 9))' : 'min(90vh, calc(min(100vw - 320px, 1600px) * 16 / 9))';
     lbVid.style.backgroundImage = canEmbed || it.ph ? '' : `url(${it.poster || `https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg`})`;
     const touchFirst = canEmbed && !it.ph && touchUI.matches;            // phones: poster first, so the viewer can still be swiped
     if (touchFirst) lbVid.style.backgroundImage = `url(${it.poster || `https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg`})`;
@@ -511,9 +511,26 @@ function whenFull(it, then) {                                         // loads a
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
   if (then) it.waiting.push(then);
 }
+// Lock the page behind the viewer. overflow:hidden alone is ignored by iPhones (and by touches that start on the
+// YouTube player), so the page is also pinned in place and put back exactly where it was on close.
+let lockY = null;
+function lockPage() {
+  if (lockY !== null) return;
+  lockY = scrollY;
+  const b = document.body.style;
+  document.documentElement.classList.add('locked');
+  b.position = 'fixed'; b.top = -lockY + 'px'; b.left = b.right = '0'; b.width = '100%';
+}
+function unlockPage() {
+  if (lockY === null) return;
+  const b = document.body.style, y = lockY; lockY = null;
+  b.position = b.top = b.left = b.right = b.width = '';
+  document.documentElement.classList.remove('locked');
+  window.scrollTo({ top: y, behavior: 'instant' });
+}
 function openLb(set, i) {
   lbSet = set; lbI = i; lbBack = document.activeElement;
-  const show = () => { document.documentElement.classList.add('locked'); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); };
+  const show = () => { lockPage(); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); };
   if (touchUI.matches) {                                      // phones: slides
     openSlides(); count();
     document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = lbSet.length > 1 ? '' : 'none';
@@ -532,7 +549,7 @@ function syncStrip() {                                        // the strip behin
   s.scrollLeft = fit.length ? fit[nearest(fit, s.scrollLeft)] : p[nearest(p, a)];
   edges(s);
 }
-function closeLb() { lbVid.innerHTML = ''; closeSlides(); syncStrip(); lb.classList.remove('open', 'show'); document.documentElement.classList.remove('locked'); lbBack && lbBack.focus && lbBack.focus(); }
+function closeLb() { lbVid.innerHTML = ''; closeSlides(); syncStrip(); lb.classList.remove('open', 'show'); unlockPage(); lbBack && lbBack.focus && lbBack.focus(); }
 function stepLb(d) { if (touchMode) return lbSet.length > 1 && go(d); lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
 let lbDown = null;
 // ---- Phones: a three-slide viewer (previous, current, next) ----
@@ -542,8 +559,8 @@ let touchMode = false, slides = null, swipe = null, sliding = null;
 const ease = 'cubic-bezier(.22,.8,.3,1)';
 function setX(els, x, ms) { for (const el of els) { el.style.transition = ms ? `transform ${ms}ms ${ease}` : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; } }
 const slideEls = (() => { const a = document.getElementById('lbn'), b = a.cloneNode(false), c = a.cloneNode(false); b.removeAttribute('id'); c.removeAttribute('id'); a.after(b, c); return [a, b, c]; })();
-function frameSize() {                                        // a video takes the shape of the project's images
-  const ref = lbSet.find(x => x.w && x.h), r = ref ? ref.h / ref.w : 16 / 9, small = innerWidth <= 760;
+function frameSize() {                                        // a video keeps its own 9:16 frame, as tall as the images get
+  const r = 16 / 9, small = innerWidth <= 760;
   const maxW = small ? innerWidth - (touchMode ? 88 : 24) : Math.min(innerWidth - 320, 1600), maxH = innerHeight * (small ? .78 : .9);
   const w = Math.min(maxW, maxH / r); return [Math.round(w), Math.round(w * r)];
 }
