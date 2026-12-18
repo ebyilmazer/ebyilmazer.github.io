@@ -419,6 +419,23 @@ function render(from) {
   };
 }
 render();
+// After the page has loaded and the browser is idle, quietly fetch the images of the projects behind "Load more",
+// a few at a time at low priority, so they appear at once when asked for. Skipped when the visitor saves data.
+function warmRest() {
+  const c = navigator.connection;
+  if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
+  const urls = [...new Set(works.slice(shown).flatMap(w => (w.media || []).map(m => typeof m === 'string' ? m : m && m.poster)).filter(Boolean))];
+  let i = 0;
+  const next = () => {
+    if (i >= urls.length) return;
+    const im = new Image();
+    im.fetchPriority = 'low'; im.decoding = 'async';
+    im.onload = im.onerror = next;
+    im.src = urls[i++];
+  };
+  for (let k = 0; k < 3; k++) next();
+}
+addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(warmRest, { timeout: 4000 }));
 document.getElementById('list').addEventListener('click', e => {
   const s0 = e.target.closest('.strip');
   if (s0) {
