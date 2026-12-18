@@ -28,7 +28,7 @@
 html[data-theme="light"]{--bg:#FFFFFF;--ink:#14213D;--mut:#3E4351;--line:#E6E7E9;--accent:#FF5A3C;--accentText:#C7361C;--panel:#F4EDE4;--chip:#FFFFFF;--iconBg:#FFE9E2;--iconFg:#E8452A;--blobA:#F4EDE4;--foot:#14213D;--t0:#F4EDE4;--t1:#EADFD1;--t2:#F1E6DA;--u0:#FFE3DA;--u1:#FFD3C6;--u2:#FFE9E2}
 html[data-theme="dark"]{--bg:#0E1626;--ink:#F4EDE4;--mut:#B9BCC6;--line:#26324A;--accent:#FF6A4D;--accentText:#FF7A5E;--panel:#16213A;--chip:#1E2B47;--iconBg:#2A3754;--iconFg:#FF7A5E;--blobA:#1E2B47;--foot:#0A101D;--t0:#24324F;--t1:#2E3E60;--t2:#283754;--u0:#3A2A30;--u1:#4A3036;--u2:#33262C}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
 html,body{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;font-size:17px;line-height:1.6}
 a{color:inherit}
@@ -512,23 +512,22 @@ function whenFull(it, then) {                                         // loads a
   if (!it.pre) { it.pre = new Image(); it.pre.src = it.src; it.waiting = []; const go = () => { it.ready = true; it.waiting.forEach(f => f()); }; it.pre.decode().then(go, go); }
   if (then) it.waiting.push(then);
 }
-// Lock the page behind the viewer. overflow:hidden alone is ignored by iPhones (and by touches that start on the
-// YouTube player), so the page is also pinned in place and put back exactly where it was on close.
+// Lock the page behind the viewer. The page is not pinned with position:fixed (on phones that brings the browser bars
+// back and the page behind visibly resizes); instead scrolling is switched off and touch moves inside the viewer are
+// swallowed, so they cannot scroll the page on iPhones either. The video layer keeps touches away from YouTube.
 let lockY = null;
 function lockPage() {
   if (lockY !== null) return;
   lockY = scrollY;
-  const b = document.body.style;
   document.documentElement.classList.add('locked');
-  b.position = 'fixed'; b.top = -lockY + 'px'; b.left = b.right = '0'; b.width = '100%';
 }
 function unlockPage() {
   if (lockY === null) return;
-  const b = document.body.style, y = lockY; lockY = null;
-  b.position = b.top = b.left = b.right = b.width = '';
+  const y = lockY; lockY = null;
   document.documentElement.classList.remove('locked');
-  window.scrollTo({ top: y, behavior: 'instant' });
+  if (Math.abs(scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
 }
+lb.addEventListener('touchmove', e => { if (lb.classList.contains('open')) e.preventDefault(); }, { passive: false });
 // Phones: the video plays under a see-through layer, so a swipe anywhere on it still moves to the next image.
 // A tap on the layer pauses or resumes the video (through YouTube's player messages); the strip along the
 // bottom stays uncovered for YouTube's own bar (seek, full screen).
@@ -539,8 +538,9 @@ function playIn(pl) {
   f.style.opacity = '0'; f.style.transition = 'opacity .25s';
   let shown = false;
   const reveal = () => { if (shown) return; shown = true; f.style.opacity = '1'; setTimeout(() => { box.style.backgroundImage = ''; }, 300); };
-  f.addEventListener('load', () => { ytSend(f, { event: 'listening', id: 1, channel: 'widget' }); setTimeout(reveal, 250); });
-  setTimeout(reveal, 2500);                                     // never keep it hidden for long
+  f._reveal = reveal;                                           // called when YouTube reports that it is playing
+  f.addEventListener('load', () => ytSend(f, { event: 'listening', id: 1, channel: 'widget' }));
+  setTimeout(reveal, 3000);                                     // never keep it hidden for long
 }
 function ytSend(f, msg) { try { f.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com'); } catch (_) {} }
 function ytToggle(f) {
@@ -553,7 +553,7 @@ addEventListener('message', e => {
   let d; try { d = JSON.parse(e.data); } catch (_) { return; }
   if (!d || !d.info || typeof d.info.playerState !== 'number') return;
   const f = [...document.querySelectorAll('.lb iframe')].find(x => x.contentWindow === e.source);
-  if (f) f._state = d.info.playerState;
+  if (f) { f._state = d.info.playerState; if (f._state === 1 && f._reveal) f._reveal(); }
 });
 function openLb(set, i) {
   lbSet = set; lbI = i; lbBack = document.activeElement;
