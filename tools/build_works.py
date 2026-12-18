@@ -95,13 +95,16 @@ for folder in folders:
     else:
         problems.append(f"'{folder}': info.txt yok")
 
-    items, pending_thumbs = [], []
+    items, pending_thumbs, posters = [], [], {}
     for name in os.listdir(path):
         stem, ext = os.path.splitext(name)
         ext = ext.lower()
         if name.lower() == "info.txt" or name.startswith("."):
             continue
         n = lead_number(stem)
+        if ext in IMAGE and n is not None and any(w in stem.lower() for w in ("poster", "kapak")):
+            posters[n] = os.path.join(path, name)        # "2 poster.jpg": the still shown for video 2 before it plays
+            continue
         if ext in IMAGE:
             if n is None:
                 problems.append(f"'{folder}/{name}': numara yok, atlandı")
@@ -124,6 +127,13 @@ for folder in folders:
         web = web_copy(os.path.join(path, name), landscape)
         if web:
             items[k] = (n, name, web)
+    for n, p in posters.items():
+        vids = [it for it in items if it[0] == n and isinstance(it[2], dict) and "yt" in it[2]]
+        if not vids:
+            problems.append(f"'{folder}/{os.path.basename(p)}': {n} numaralı bir video yok, kapak kullanılmadı")
+            continue
+        web = web_copy(p, landscape)
+        vids[0][2]["poster"] = web or (url("works", folder, os.path.basename(p)) + "?v=" + version(p))
     items.sort(key=lambda x: (x[0], x[1].lower()))
     if not items:
         problems.append(f"'{folder}': içinde görsel ya da video yok, atlandı")

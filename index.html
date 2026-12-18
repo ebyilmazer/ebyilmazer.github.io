@@ -356,7 +356,7 @@ function card(w, i) {
   const items = media.map((m, k) => {
     if (m && m.img) return `<div><img src="${m.th}" data-full="${m.img}" alt="${esc(w.title)} screenshot ${++n}" loading="lazy"></div>`;
     if (m && typeof m === 'object') return m.yt
-      ? `<div><button type="button" class="poster" data-yt="${m.yt}" aria-label="Play ${esc(w.title)} video" style="background-image:url(https://i.ytimg.com/vi/${m.yt}/hqdefault.jpg)"><span class="yt"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></button></div>`
+      ? `<div><button type="button" class="poster" data-yt="${m.yt}" data-poster="${m.poster || ''}" aria-label="Play ${esc(w.title)} video" style="background-image:url(${m.poster || `https://i.ytimg.com/vi/${m.yt}/hqdefault.jpg`})"><span class="yt"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></button></div>`
       : `<div class="vph" role="img" aria-label="${esc(w.title)} video" style="background:${tint[0]}"><span class="yt"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></div>`;
     n++;
     return m
@@ -417,7 +417,7 @@ document.getElementById('list').addEventListener('click', e => {
   const media = e.target.closest('.strip img, .strip [data-yt], .strip .vph');
   if (media) {
     const strip = media.closest('.strip');
-    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, th: i.dataset.full ? i.src : '', alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
+    const set = [...strip.children].map(c => { const y = c.querySelector('[data-yt]'), i = c.querySelector('img'); if (c.classList.contains('vph')) return { yt: '', ph: true }; return y ? { yt: y.dataset.yt, poster: y.dataset.poster || '', title: y.getAttribute('aria-label') } : i ? { src: i.dataset.full || i.src, th: i.dataset.full ? i.src : '', alt: i.alt, w: i.naturalWidth, h: i.naturalHeight } : null; }).filter(Boolean);
     const node = media.closest('.strip > *');
     const at = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph')).indexOf(node);
     lbStrip = strip; lbNodes = [...strip.children].filter(c => c.querySelector('img, [data-yt]') || c.classList.contains('vph'));
@@ -442,9 +442,9 @@ function showLb() { const it = lbSet[lbI];
     const ref = lbSet.find(x => x.w && x.h);                              // same frame as the project's images
     lbVid.style.aspectRatio = ref ? ref.w + ' / ' + ref.h : '9 / 16';
     lbVid.style.height = ref ? `min(${innerWidth <= 760 ? '82vh' : '90vh'}, calc(var(--lbw) * ${ref.h / ref.w}))` : '';
-    lbVid.style.backgroundImage = canEmbed || it.ph ? '' : `url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)`;
+    lbVid.style.backgroundImage = canEmbed || it.ph ? '' : `url(${it.poster || `https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg`})`;
     const touchFirst = canEmbed && !it.ph && touchUI.matches;            // phones: poster first, so the viewer can still be swiped
-    if (touchFirst) lbVid.style.backgroundImage = `url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)`;
+    if (touchFirst) lbVid.style.backgroundImage = `url(${it.poster || `https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg`})`;
     lbVid.innerHTML = it.ph ? '<span class="watch" style="pointer-events:none">▶&nbsp; Video</span>'
       : touchFirst ? `<button type="button" class="play" data-play="${it.yt}" aria-label="Play video"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>`
       : canEmbed
@@ -525,7 +525,7 @@ function renderSlide(el, i) {
   el.dataset.key = key;
   if (it.yt || it.ph) {
     const [w, h] = frameSize();
-    el.innerHTML = `<div class="lbv" style="display:block;width:${w}px;height:${h}px;aspect-ratio:auto;${it.yt ? `background-image:url(https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg)` : ''}">${it.ph
+    el.innerHTML = `<div class="lbv" style="display:block;width:${w}px;height:${h}px;aspect-ratio:auto;${it.yt ? `background-image:url(${it.poster || `https://i.ytimg.com/vi/${it.yt}/hqdefault.jpg`})` : ''}">${it.ph
       ? '<span class="watch" style="pointer-events:none">▶&nbsp; Video</span>'
       : `<button type="button" class="play" data-play="${it.yt}" aria-label="Play video"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>`}</div>`;
   } else { el.innerHTML = `<img src="${it.src}" alt="${it.alt || ''}" decoding="sync">`; el.firstElementChild.onload = () => { if (slides && el === slides.cur) placeArrows(); }; }
