@@ -117,10 +117,11 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .lb.touch .lbn img{max-width:calc(100vw - 88px)}   /* always room for an arrow on each side */
 .lb.touch .cnt{bottom:14px}
 .lbn .ph{background:#000 center/cover no-repeat;border-radius:16px;position:relative}
-.lbv .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:60px;border-radius:16px;border:0;background:#FF0000;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lbv .play{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:60px;border-radius:16px;border:0;background:#FF0000;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .lbv{display:none;height:min(90vh,calc(92vw * 16 / 9));aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.45);position:relative;cursor:default}
-.lbv iframe{width:100%;height:100%;border:0;display:block}
-.lbv .watch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;background:#FF0000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap}
+.lbv iframe{width:100%;height:100%;border:0;display:block;position:relative;z-index:1}
+.lbv::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.5);pointer-events:none}
+.lbv .watch{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;background:#FF0000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap}
 .lb img{-webkit-user-drag:none;max-width:min(calc(100vw - 320px),1600px);max-height:90vh;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);cursor:default}
 .lb button{position:absolute;border:0;background:none;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s,opacity .15s;opacity:.85}
 .lb button:hover{opacity:1}
@@ -142,8 +143,12 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 html.locked,html.locked body{overflow:hidden}
 .lb{touch-action:none;overscroll-behavior:contain}
 
-.poster{position:relative;display:block;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:#000 center/cover no-repeat}
-.poster .yt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:54px;border-radius:14px;background:#FF0000;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.poster{position:relative;display:block;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:#000 center/cover no-repeat;overflow:hidden}
+.poster::before{content:'';position:absolute;inset:-12px;background:inherit;filter:blur(4px) brightness(.42);transition:filter .2s}
+.poster:hover::before{filter:blur(4px) brightness(.5)}
+.poster .yt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:68px;border-radius:18px;background:#FF0000;display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.poster .yt svg{width:30px;height:30px}
+.poster .vl{position:absolute;left:0;right:0;top:calc(50% + 50px);color:#fff;font-weight:800;font-size:15px;letter-spacing:.02em;text-align:center}
 .poster:hover .yt{transform:translate(-50%,-50%) scale(1.08)}
 .strip iframe{width:100%;height:100%;border:0;display:block}
 .vph{position:relative;display:flex;align-items:center;justify-content:center}
@@ -356,7 +361,7 @@ function card(w, i) {
   const items = media.map((m, k) => {
     if (m && m.img) return `<div><img src="${m.th}" data-full="${m.img}" alt="${esc(w.title)} screenshot ${++n}" loading="lazy"></div>`;
     if (m && typeof m === 'object') return m.yt
-      ? `<div><button type="button" class="poster" data-yt="${m.yt}" data-poster="${m.poster || ''}" aria-label="Play ${esc(w.title)} video" style="background-image:url(${m.poster || `https://i.ytimg.com/vi/${m.yt}/hqdefault.jpg`})"><span class="yt"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></button></div>`
+      ? `<div><button type="button" class="poster" data-yt="${m.yt}" data-poster="${m.poster || ''}" aria-label="Play ${esc(w.title)} video" style="background-image:url(${m.poster || `https://i.ytimg.com/vi/${m.yt}/hqdefault.jpg`})"><span class="yt"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span><span class="vl">Watch video</span></button></div>`
       : `<div class="vph" role="img" aria-label="${esc(w.title)} video" style="background:${tint[0]}"><span class="yt"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></div>`;
     n++;
     return m
@@ -448,7 +453,7 @@ function showLb() { const it = lbSet[lbI];
     lbVid.innerHTML = it.ph ? '<span class="watch" style="pointer-events:none">▶&nbsp; Video</span>'
       : touchFirst ? `<button type="button" class="play" data-play="${it.yt}" aria-label="Play video"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>`
       : canEmbed
-      ? `<iframe src="https://www.youtube.com/embed/${it.yt}?autoplay=1&rel=0&playsinline=1" title="${it.title || 'Gameplay video'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+      ? `<iframe src="https://www.youtube.com/embed/${it.yt}?autoplay=1&rel=0&playsinline=1" title="${it.title || 'Game video'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
       : `<a class="watch" href="https://www.youtube.com/watch?v=${it.yt}" target="_blank" rel="noopener">▶&nbsp; Watch on YouTube</a>`;
   } else {
     lbVid.style.display = 'none'; lbImg.style.display = ''; lbImg.alt = it.alt;
@@ -598,7 +603,7 @@ lb.addEventListener('wheel', e => e.preventDefault(), { passive: false });   // 
 lb.addEventListener('click', e => {
   if (lbDown && Math.hypot(e.clientX - lbDown.x, e.clientY - lbDown.y) > 6) { e.preventDefault(); return; }   // a drag is not a click
   const pl = e.target.closest('[data-play]');
-  if (pl) { const box = pl.closest('.lbv'); box.style.backgroundImage = ''; box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&rel=0&playsinline=1" title="Gameplay video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; return; }
+  if (pl) { const box = pl.closest('.lbv'); box.style.backgroundImage = ''; box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&rel=0&playsinline=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; return; }
   if (e.target.closest('.lbv')) return;
   if (e.target.closest('#lbPrev')) return stepLb(-1);
   if (e.target.closest('#lbNext')) return stepLb(1);
