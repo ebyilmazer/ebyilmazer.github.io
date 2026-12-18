@@ -119,6 +119,7 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .lbn .ph{background:#000 center/cover no-repeat;border-radius:16px;position:relative}
 .lbv .play{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:48px;border-radius:12px;border:0;background:#FF0000;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .lbv{display:none;height:min(90vh,calc(92vw * 16 / 9));aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.45);position:relative;cursor:default}
+.lbv .yov{position:absolute;left:0;right:0;top:0;bottom:56px;z-index:2}
 .lbv iframe{width:100%;height:100%;border:0;display:block;position:relative;z-index:1}
 .lbv::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.6) 0,rgba(0,0,0,.38) 28%,rgba(0,0,0,.12) 62%,rgba(0,0,0,.05) 100%);pointer-events:none}
 .lbv .watch{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;background:#FF0000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap}
@@ -528,7 +529,28 @@ function unlockPage() {
   document.documentElement.classList.remove('locked');
   window.scrollTo({ top: y, behavior: 'instant' });
 }
-function playIn(pl) { const box = pl.closest('.lbv'); box.style.backgroundImage = ''; box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; }
+// Phones: the video plays under a see-through layer, so a swipe anywhere on it still moves to the next image.
+// A tap on the layer pauses or resumes the video (through YouTube's player messages); the strip along the
+// bottom stays uncovered for YouTube's own bar (seek, full screen).
+function playIn(pl) {
+  const box = pl.closest('.lbv'); box.style.backgroundImage = '';
+  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="yov" aria-hidden="true"></div>`;
+  const f = box.querySelector('iframe');
+  f.addEventListener('load', () => ytSend(f, { event: 'listening', id: 1, channel: 'widget' }));
+}
+function ytSend(f, msg) { try { f.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com'); } catch (_) {} }
+function ytToggle(f) {
+  const playing = f._state === undefined || f._state === 1 || f._state === 3;   // unknown yet: it was just started
+  ytSend(f, { event: 'command', func: playing ? 'pauseVideo' : 'playVideo', args: [] });
+  f._state = playing ? 2 : 1;
+}
+addEventListener('message', e => {
+  if (e.origin !== 'https://www.youtube.com' || typeof e.data !== 'string') return;
+  let d; try { d = JSON.parse(e.data); } catch (_) { return; }
+  if (!d || !d.info || typeof d.info.playerState !== 'number') return;
+  const f = [...document.querySelectorAll('.lb iframe')].find(x => x.contentWindow === e.source);
+  if (f) f._state = d.info.playerState;
+});
 function openLb(set, i) {
   lbSet = set; lbI = i; lbBack = document.activeElement;
   const show = () => { lockPage(); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); };
@@ -647,7 +669,11 @@ lb.addEventListener('click', e => {
   if (lbDown && Math.hypot(e.clientX - lbDown.x, e.clientY - lbDown.y) > 6) { e.preventDefault(); return; }   // a drag is not a click
   const pl = e.target.closest('[data-play]');
   if (pl) { playIn(pl); return; }
-  if (e.target.closest('.lbv')) return;
+  const ov = e.target.closest('.yov');
+  if (ov) { ytToggle(ov.previousElementSibling); return; }
+  const vb = e.target.closest('.lbv'), vp = vb && vb.querySelector('[data-play]');
+  if (vp) { playIn(vp); return; }                                 // a tap anywhere on the cover starts it
+  if (vb) return;
   if (e.target.closest('#lbPrev')) return stepLb(-1);
   if (e.target.closest('#lbNext')) return stepLb(1);
   closeLb();
