@@ -533,10 +533,14 @@ function unlockPage() {
 // A tap on the layer pauses or resumes the video (through YouTube's player messages); the strip along the
 // bottom stays uncovered for YouTube's own bar (seek, full screen).
 function playIn(pl) {
-  const box = pl.closest('.lbv'); box.style.backgroundImage = '';
+  const box = pl.closest('.lbv');                            // the cover stays until the player has drawn, so no black flash
   box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="yov" aria-hidden="true"></div>`;
   const f = box.querySelector('iframe');
-  f.addEventListener('load', () => ytSend(f, { event: 'listening', id: 1, channel: 'widget' }));
+  f.style.opacity = '0'; f.style.transition = 'opacity .25s';
+  let shown = false;
+  const reveal = () => { if (shown) return; shown = true; f.style.opacity = '1'; setTimeout(() => { box.style.backgroundImage = ''; }, 300); };
+  f.addEventListener('load', () => { ytSend(f, { event: 'listening', id: 1, channel: 'widget' }); setTimeout(reveal, 250); });
+  setTimeout(reveal, 2500);                                     // never keep it hidden for long
 }
 function ytSend(f, msg) { try { f.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com'); } catch (_) {} }
 function ytToggle(f) {
