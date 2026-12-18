@@ -528,13 +528,15 @@ function unlockPage() {
   document.documentElement.classList.remove('locked');
   window.scrollTo({ top: y, behavior: 'instant' });
 }
+function playIn(pl) { const box = pl.closest('.lbv'); box.style.backgroundImage = ''; box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; }
 function openLb(set, i) {
   lbSet = set; lbI = i; lbBack = document.activeElement;
   const show = () => { lockPage(); lb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('show'))); document.getElementById('lbClose').focus({ focusVisible: false }); };
   if (touchUI.matches) {                                      // phones: slides
     openSlides(); count();
     document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = lbSet.length > 1 ? '' : 'none';
-    const img = slides.cur.querySelector('img'); const ready = () => { show(); placeArrows(); }; img ? decoded(img, ready) : ready();
+    const img = slides.cur.querySelector('img'); const ready = () => { show(); placeArrows(); const pl = lbSet[lbI].yt && slides.cur.querySelector('[data-play]'); if (pl) playIn(pl); };   // a tapped video starts at once, as on a computer
+    img ? decoded(img, ready) : ready();
   } else { showLb(); lbImg.style.display !== 'none' ? decoded(lbImg, show) : show(); }
 }
 let lbStrip = null, lbNodes = [];
@@ -644,7 +646,7 @@ lb.addEventListener('wheel', e => e.preventDefault(), { passive: false });   // 
 lb.addEventListener('click', e => {
   if (lbDown && Math.hypot(e.clientX - lbDown.x, e.clientY - lbDown.y) > 6) { e.preventDefault(); return; }   // a drag is not a click
   const pl = e.target.closest('[data-play]');
-  if (pl) { const box = pl.closest('.lbv'); box.style.backgroundImage = ''; box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; return; }
+  if (pl) { playIn(pl); return; }
   if (e.target.closest('.lbv')) return;
   if (e.target.closest('#lbPrev')) return stepLb(-1);
   if (e.target.closest('#lbNext')) return stepLb(1);
