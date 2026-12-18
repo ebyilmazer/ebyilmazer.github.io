@@ -534,7 +534,7 @@ function unlockPage() {
 // bottom stays uncovered for YouTube's own bar (seek, full screen).
 function playIn(pl) {
   const box = pl.closest('.lbv'); box.style.backgroundImage = '';
-  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="yov" aria-hidden="true"></div>`;
+  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${pl.dataset.play}?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Game video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="yov" aria-hidden="true"></div>`;
   const f = box.querySelector('iframe');
   f.addEventListener('load', () => ytSend(f, { event: 'listening', id: 1, channel: 'widget' }));
 }
