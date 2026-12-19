@@ -72,7 +72,8 @@ def read_lines(path):
 problems = []
 works = []
 folders = sorted(
-    (d for d in os.listdir(WORKS) if os.path.isdir(os.path.join(WORKS, d)) and not d.startswith(".")),
+    # a folder whose name starts with "_" (or ".") is kept in the repo but left off the site, e.g. "_09 Topic Sort"
+    (d for d in os.listdir(WORKS) if os.path.isdir(os.path.join(WORKS, d)) and not d.startswith((".", "_"))),
     key=lambda d: (lead_number(d) is None, lead_number(d) or 0, d.lower()),
 ) if os.path.isdir(WORKS) else []
 
