@@ -71,15 +71,39 @@ def read_lines(path):
 
 problems = []
 works = []
+def plain(name):
+    """The project's name without its leading number, for matching lines of Order.txt: "02 Cake Slices" -> "cake slices"."""
+    return re.sub(r"^\s*\d+\s*[-_.]?\s*", "", name).strip().lower()
+
+
+# works/Order.txt (optional) sets the order on the site, one project name per line, numbers not needed.
+# A line starting with "-" hides that project; a line starting with "#" is a note. Projects not listed come after,
+# by their folder number. A folder whose name starts with "_" (or ".") is always left off the site.
+order, hidden = {}, set()
+order_file = next((os.path.join(WORKS, n) for n in (os.listdir(WORKS) if os.path.isdir(WORKS) else []) if n.lower() == "order.txt"), "")   # Order.txt, any letter case
+if os.path.isfile(order_file):
+    with open(order_file, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("-"):
+                hidden.add(plain(line[1:]))
+            else:
+                order.setdefault(plain(line), len(order))
+
 folders = sorted(
-    # a folder whose name starts with "_" (or ".") is kept in the repo but left off the site, e.g. "_09 Topic Sort"
-    (d for d in os.listdir(WORKS) if os.path.isdir(os.path.join(WORKS, d)) and not d.startswith((".", "_"))),
-    key=lambda d: (lead_number(d) is None, lead_number(d) or 0, d.lower()),
+    (d for d in os.listdir(WORKS)
+     if os.path.isdir(os.path.join(WORKS, d)) and not d.startswith((".", "_")) and plain(d) not in hidden),
+    key=lambda d: (plain(d) not in order, order.get(plain(d), 0), lead_number(d) is None, lead_number(d) or 0, d.lower()),
 ) if os.path.isdir(WORKS) else []
+for name in order:
+    if not any(plain(d) == name for d in folders):
+        problems.append(f"Order.txt: \"{name}\" adında bir proje klasörü yok")
 
 for folder in folders:
     path = os.path.join(WORKS, folder)
-    if lead_number(folder) is None:
+    if lead_number(folder) is None and plain(folder) not in order:
         problems.append(f"'{folder}': klasör adı numarayla başlamıyor, en sona kondu")
     title = re.sub(r"^\s*\d+[\s._-]*", "", folder).strip() or folder
 

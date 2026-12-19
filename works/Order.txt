@@ -1,0 +1,15 @@
+# Sitedeki proje sırası: her satıra bir proje adı.
+# Başına - koyarsan o proje sitede gizlenir. # ile başlayan satırlar not.
+# Listede olmayan projeler en sona eklenir.
+
+Cake Slices
+Snack Shack
+Flower Sort
+Snake Domination
+Crowd Taxi
+Couple Dance
+Topic Sort
+Bears
+Block Stack
+- My Sticker Studio
+- Nail Art Puzzle
