@@ -205,6 +205,13 @@ a:focus-visible,button:focus-visible{outline:3px solid #FF5A3C;outline-offset:3p
 .pic{height:calc(540px * var(--s))}
 .lb{--lbw:min(calc(100vw - 320px),1600px)}
 .lb img{max-width:var(--lbw)}
+/* computer and tablet: a project row is about 40% of the screen tall, so 2 projects show at once and more
+   images sit side by side; a click opens the big view. Phones (≤760px) keep their own sizes below. */
+@media (min-width:761px){
+  .strip{--th:clamp(300px,40vh,560px)}
+  .strip>*{flex-basis:calc(var(--th) * 9 / 16)}
+  .strip.land>*{flex-basis:calc(var(--th) * 16 / 9)}
+}
 @media (max-width:1100px){
   .hero{height:auto;padding-top:32px;padding-bottom:72px;gap:40px}
   .hero h1{font-size:clamp(40px,5.6vw,68px)}
