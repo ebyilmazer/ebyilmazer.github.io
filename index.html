@@ -157,6 +157,18 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .strip img{-webkit-user-drag:none;user-select:none}
 .lb .cnt{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);color:#F4EDE4;font-family:Unbounded,sans-serif;font-weight:500;font-size:14px;letter-spacing:.04em}
 html.locked,html.locked body{overflow:hidden}
+.fab{position:fixed;right:28px;bottom:28px;z-index:15;width:54px;height:54px;border-radius:50%;background:#FF5A3C;color:#FFF8F0;display:none;align-items:center;justify-content:center;box-shadow:0 10px 24px -8px rgba(255,90,60,.6),0 2px 6px rgba(0,0,0,.12);opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.fab svg{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.fab.on{opacity:1;transform:none;pointer-events:auto}
+@media (hover:hover) and (pointer:fine) and (min-width:761px){
+  .fab{display:flex}
+  .fab.on:hover{transform:translateY(-4px) scale(1.06);box-shadow:0 16px 30px -8px rgba(255,90,60,.7),0 2px 6px rgba(0,0,0,.12)}
+  .fab.on:hover svg{transform:translateY(-3px)}
+}
+.fab.on:active{transform:scale(.94);transition-duration:.08s}
+html.locked .fab{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fab,.fab svg{transition:opacity .2s}.fab,.fab.on:hover,.fab.on:active,.fab.on:hover svg{transform:none}}
+
 .lb{touch-action:none;overscroll-behavior:contain}
 
 .poster{position:relative;display:block;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:#000 center/cover no-repeat;overflow:hidden}
@@ -864,5 +876,18 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTgl);
 syncTgl();
 </script>
 <script data-goatcounter="https://ebyilmazer.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<a class="fab" href="#top" aria-label="Back to top" tabindex="-1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></a>
+<script>
+// Computer only: a round "back to top" button bottom right, once the first screen is passed, and gone again
+// when the footer's own "Back to top" comes into view (and while the viewer is open).
+(() => {
+  const fab = document.querySelector('.fab'), end = document.querySelector('footer .top');
+  if (!fab || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  let footerSeen = false;
+  const update = () => { const on = scrollY > innerHeight * 0.9 && !footerSeen; fab.classList.toggle('on', on); fab.tabIndex = on ? 0 : -1; };
+  if (end && 'IntersectionObserver' in window) new IntersectionObserver(es => { footerSeen = es[0].isIntersecting; update(); }).observe(end);
+  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+})();
+</script>
 </body>
 </html>
