@@ -485,6 +485,16 @@ function warmRest() {
   for (let k = 0; k < 3; k++) next();
 }
 addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(warmRest, { timeout: 4000 }));
+// Also fetch the CV page's files in the background, so "View CV" opens at once.
+addEventListener('load', () => setTimeout(() => {
+  const c = navigator.connection;
+  if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
+  ['cv.html', 'pdfjs/build/pdf.min.mjs', 'pdfjs/build/pdf.worker.min.mjs', 'cv_enesbircanyilmazer.pdf'].forEach(href => {
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href;
+    if (!/\.html$/.test(href)) l.crossOrigin = 'anonymous';    // fetched the way the CV page asks for them, so the copy is reused
+    document.head.appendChild(l);
+  });
+}, 2500));
 document.getElementById('list').addEventListener('click', e => {
   const s0 = e.target.closest('.strip');
   if (s0) {

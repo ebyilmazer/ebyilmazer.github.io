@@ -7,7 +7,7 @@ Bu klasörün tamamı senin siten. GitHub'a bu klasörü yüklüyorsun, gerisi o
 | Dosya / klasör | Ne işe yarar | Dokunacak mısın? |
 |---|---|---|
 | `works/` | Projelerin | **Evet**, burayı sen düzenliyorsun |
-| `cv_enesbircanyilmazer.pdf` | View CV butonunun açtığı CV | CV değişince aynı adla değiştir |
+| `cv_enesbircanyilmazer.pdf` | View CV butonunun açtığı CV | CV değişince aynı adla değiştir (önce aşağıdaki "CV güncellemek" adımlarına bak) |
 | `index.html` | Sitenin kendisi | Hayır |
 | `works.js` | Proje listesi, otomatik oluşur | Hayır |
 | `img/` | Avatar ve program logoları | Hayır |
@@ -41,6 +41,14 @@ Bu klasörün tamamı senin siten. GitHub'a bu klasörü yüklüyorsun, gerisi o
 - **Boyut:** dikeyde yaklaşık 1300px genişlik, yatayda yaklaşık 1920px genişlik.
 - **Dosya boyutu:** her görsel 500 KB altı olsun. Photoshop: *File → Export → Export As → JPG, Quality 80*.
 - Aynı projedeki görsellerin hepsi aynı yönde olsun (hepsi dikey ya da hepsi yatay).
+
+## CV güncellemek
+
+1. CV'yi Figma'da düzenle, PDF olarak dışa aktar.
+2. PDF'i Claude'a gönder. Figma yazıları fontsuz çizim olarak kaydettiği için CV sitede yavaş açılır ve ATS'ler metni karışık okur. Claude yazıları gerçek fonta çevirip dosyayı küçültür, okuma sırasını düzeltir.
+3. Çıkan dosyayı `cv_enesbircanyilmazer.pdf` adıyla bu klasöre koy (eskisinin üzerine) ve yükle.
+
+Figma'dan çıkan PDF'i doğrudan koyarsan da site bozulmaz; CV sadece yavaş açılır.
 
 ## Sıra değiştirmek
 
