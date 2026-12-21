@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV – Enes Bircan Yılmazer</title>
+<meta name="description" content="CV of Enes Bircan Yılmazer, Game Artist.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500&family=Manrope:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4EDE4;--ink:#14213D;--mut:#5B6070;--panel:#FFFFFF;--line:#E3DBD0;--accent:#FF5A3C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1626;--ink:#F4EDE4;--mut:#B9BCC6;--panel:#16213A;--line:#26324A}}
+html[data-theme="dark"]{--bg:#0E1626;--ink:#F4EDE4;--mut:#B9BCC6;--panel:#16213A;--line:#26324A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px}
+.btn{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 20px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.back{background:var(--panel);color:var(--ink)}
+.dl{background:var(--accent);color:#FFF8F0}
+.ttl{font-family:Unbounded,sans-serif;font-weight:500;font-size:15px;letter-spacing:.02em;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (hover:hover){.btn:hover{transform:translateY(-3px) scale(1.03)}.dl:hover{box-shadow:0 12px 24px -8px rgba(255,90,60,.6)}}
+.btn:active{transform:scale(.97)}
+main{max-width:980px;margin:0 auto;padding:28px 20px 56px}
+.page{position:relative;margin:0 auto 24px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px -18px rgba(20,33,61,.35)}
+.page canvas{display:block;width:100%;height:auto}
+.page a{position:absolute;display:block;border-radius:3px}
+.page a:hover{background:rgba(255,90,60,.12)}
+.state{text-align:center;color:var(--mut);font-weight:600;padding:80px 0}
+.state a{color:var(--accent);font-weight:800}
+@media (max-width:640px){
+  .bar .in{padding:10px 14px}
+  .ttl{display:none}
+  .btn{height:42px;padding:0 16px;font-size:14px}
+  main{padding:16px 12px 40px}
+  .page{border-radius:8px;margin-bottom:16px}
+}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+<a class="btn back" href="./"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>Portfolio</a>
+<span class="ttl">Enes Bircan Yılmazer — CV</span>
+<a class="btn dl" href="cv_enesbircanyilmazer.pdf" download>Download PDF<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></a>
+</div></div>
+<main id="pages"><p class="state">Loading CV…</p></main>
+<script type="module">
+// The CV drawn straight into the page (with the PDF.js library from pdfjs/build, kept in this site):
+// it looks the same on every phone and computer, and its links stay clickable.
+import * as pdfjs from './pdfjs/build/pdf.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = './pdfjs/build/pdf.worker.mjs';
+const FILE = 'cv_enesbircanyilmazer.pdf';
+const box = document.getElementById('pages');
+let doc = null, drawn = 0;
+
+async function draw() {
+  const width = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight);
+  if (!doc || Math.abs(width - drawn) < 2) return;
+  drawn = width;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3) * (width < 700 ? 1.5 : 1);   // extra sharpness on phones, for pinch-zoom
+  const frag = document.createDocumentFragment();
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const base = page.getViewport({ scale: 1 });
+    const css = page.getViewport({ scale: width / base.width });
+    const vp = page.getViewport({ scale: (width / base.width) * dpr });
+    const wrap = document.createElement('div'); wrap.className = 'page'; wrap.style.width = width + 'px';
+    const canvas = document.createElement('canvas'); canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `CV page ${n}`);
+    wrap.appendChild(canvas);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    for (const a of await page.getAnnotations()) {                // the PDF's own links (email, ArtStation, LinkedIn)
+      if (a.subtype !== 'Link' || !a.url) continue;
+      const [ta, tb, tc, td, te, tf] = css.transform, pt = (x, y) => [ta * x + tc * y + te, tb * x + td * y + tf];
+      const [x1, y1] = pt(a.rect[0], a.rect[1]), [x2, y2] = pt(a.rect[2], a.rect[3]);
+      const link = document.createElement('a');
+      link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; link.setAttribute('aria-label', a.url);
+      Object.assign(link.style, { left: Math.min(x1, x2) + 'px', top: Math.min(y1, y2) + 'px', width: Math.abs(x2 - x1) + 'px', height: Math.abs(y2 - y1) + 'px' });
+      wrap.appendChild(link);
+    }
+    frag.appendChild(wrap);
+  }
+  box.replaceChildren(frag);
+}
+
+try {
+  doc = await pdfjs.getDocument({ url: FILE, standardFontDataUrl: './pdfjs/web/standard_fonts/' }).promise;
+  await draw();
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 250); });
+} catch (e) {
+  console.error('CV', e);
+  box.innerHTML = `<p class="state">The CV could not be shown here. <a href="${FILE}">Open the PDF</a></p>`;
+}
+</script>
+</body>
+</html>
