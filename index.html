@@ -35,14 +35,22 @@ a{color:inherit}
 button{font-family:inherit}
 .wrap{max-width:1744px;margin:0 auto;padding:0 32px}
 .uf{font-family:Unbounded,sans-serif;font-weight:700}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 22px;border-radius:999px;font-weight:800;font-size:16px;text-decoration:none;transition:transform .15s,filter .15s}
-.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(0)}
-.btn-solid{background:#FF5A3C;color:#FFF8F0}.btn-solid:hover{filter:brightness(1.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 22px;border-radius:999px;font-weight:800;font-size:16px;text-decoration:none;transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,background-color .2s,color .2s,filter .2s}
+.btn svg{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.btn-solid{background:#FF5A3C;color:#FFF8F0}
 .btn-line{border:2px solid #FF5A3C;color:var(--ink)}
+@media (hover:hover){
+  .btn:hover{transform:translateY(-4px) scale(1.04)}
+  .btn:hover svg{transform:rotate(-10deg) scale(1.18)}
+  .btn-solid:hover{filter:brightness(1.05);box-shadow:0 14px 28px -8px rgba(255,90,60,.65)}
+  .btn-line:hover{background:#FF5A3C;color:#FFF8F0;box-shadow:0 14px 28px -8px rgba(255,90,60,.55)}
+  .tgl:hover{transform:scale(1.1) rotate(-14deg)}
+}
+.btn:active{transform:translateY(-1px) scale(.97);transition-duration:.08s}
+@media (prefers-reduced-motion:reduce){.btn,.btn svg{transition:background-color .2s,color .2s}.btn:hover,.btn:active,.btn:hover svg{transform:none}}
 header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-top:44px;padding-bottom:24px}
 .hr{display:flex;align-items:center;gap:12px}
-.tgl{width:48px;height:48px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s}
-.tgl:hover{transform:translateY(-2px)}
+.tgl{width:48px;height:48px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 .tgl .sun{display:none}
 :root[data-theme="dark"] .tgl .sun{display:block}:root[data-theme="dark"] .tgl .moon{display:none}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tgl .sun{display:block}:root:not([data-theme="light"]) .tgl .moon{display:none}}
@@ -53,7 +61,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:24px;pa
 .hello{margin:0 0 10px;font-size:28px;line-height:1.1;color:var(--accent)}
 .role{margin:18px 0 0;font-family:Unbounded,sans-serif;font-weight:500;font-size:34px;line-height:1.2}
 .bar{width:56px;height:4px;border-radius:2px;background:var(--accent);margin-top:22px}
-.lede{margin:22px 0 0;font-size:20px;color:var(--mut);max-width:720px}
+.lede{margin:22px 0 0;font-size:20px;line-height:1.7;letter-spacing:.012em;word-spacing:.04em;color:var(--mut);max-width:740px}
 @media (max-width:1360px){.lede br{display:none}}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
 .pic{position:relative;height:540px}
@@ -68,6 +76,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:24px;pa
 .tl{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
 .tl div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:14px;background:var(--chip);font-weight:800;font-size:14px;line-height:1.25;text-align:center}
 .tl img{width:36px;height:36px;object-fit:contain}
+.tl .im{display:none}                                  /* dark theme: the white one-colour logos instead of the coloured ones */
+html[data-theme="dark"] .tl .im{display:block}html[data-theme="dark"] .tl .ic{display:none}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .tl .im{display:block}html:not([data-theme="light"]) .tl .ic{display:none}}
 .works-h{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .works-h h2{margin:0;font-size:48px;line-height:1.02}
 article{padding:48px 0;border-bottom:1px solid var(--line)}
@@ -75,7 +86,7 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .at{display:grid;grid-template-columns:auto 1fr;column-gap:20px;row-gap:6px;align-items:baseline}
 .at .n{font-size:20px;color:var(--accent)}
 .at h3{margin:0;font-size:32px;line-height:1.1}
-.at p{grid-column:2;margin:0;font-weight:600;font-size:16px;line-height:1.4;color:var(--mut)}
+.at p{grid-column:2;margin:0;font-weight:600;font-size:16px;line-height:1.55;letter-spacing:.015em;word-spacing:.04em;color:var(--mut)}
 .arrows{display:flex;gap:8px}
 .arrows button{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s}
 .arrows button:hover{transform:translateY(-2px)}
@@ -124,6 +135,10 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .lbv::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.6) 0,rgba(0,0,0,.38) 28%,rgba(0,0,0,.12) 62%,rgba(0,0,0,.05) 100%);pointer-events:none}
 .lbv .watch{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;background:#FF0000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap}
 .lb img{-webkit-user-drag:none;max-width:min(calc(100vw - 320px),1600px);max-height:90vh;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);cursor:default}
+.lb{overflow:hidden}
+#lbImg.zoomable{cursor:zoom-in}
+.lb.zoomed #lbImg{cursor:zoom-out;border-radius:0;transition:transform .18s ease-out;will-change:transform}
+.lb.zoomed .arrows,.lb.zoomed .l,.lb.zoomed .r,.lb.zoomed .cnt{opacity:0;pointer-events:none}
 .lb button{position:absolute;border:0;background:none;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s,opacity .15s;opacity:.85}
 .lb button:hover{opacity:1}
 .lb .c{top:20px;right:20px;width:56px;height:56px}
@@ -162,7 +177,7 @@ html.locked,html.locked body{overflow:hidden}
 footer{background:var(--foot);color:#F4EDE4;position:relative;overflow:hidden}
 footer .wrap{position:relative;padding-top:120px;padding-bottom:40px}
 footer h2{margin:0;font-size:clamp(44px,4.8vw,68px);line-height:1.05}
-footer p{margin:28px 0 0;font-size:19px;color:#D9D3CA;max-width:56ch}
+footer p{margin:28px 0 0;font-size:19px;line-height:1.7;letter-spacing:.012em;word-spacing:.04em;color:#D9D3CA;max-width:58ch}
 .fl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;margin-top:48px}
 .fl-l{display:flex;flex-wrap:wrap;gap:12px}
 footer .btn-line{color:#F4EDE4}
@@ -303,12 +318,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #FF5A3C;outline-offset:3p
 </div></div>
 <div class="panel"><h2 class="uf">Tools</h2>
 <div class="tl">
-<div><img src="img/unity.png" alt="Unity logo">Unity</div>
-<div><img src="img/blender.png" alt="Blender logo">Blender</div>
-<div><img src="img/substance.png" alt="Substance Painter logo">Substance Painter</div>
-<div><img src="img/photoshop.png" alt="Photoshop logo">Photoshop</div>
-<div><img src="img/illustrator.png" alt="Illustrator logo">Illustrator</div>
-<div><img src="img/figma.png" alt="Figma logo">Figma</div>
+<div><img class="ic" src="img/unity.png" alt="Unity logo"><img class="im" src="img/mono/unity.svg" alt="Unity logo">Unity</div>
+<div><img class="ic" src="img/blender.png" alt="Blender logo"><img class="im" src="img/mono/blender.svg" alt="Blender logo">Blender</div>
+<div><img class="ic" src="img/substance.png" alt="Substance Painter logo"><img class="im" src="img/mono/substance.svg" alt="Substance Painter logo">Substance Painter</div>
+<div><img class="ic" src="img/photoshop.png" alt="Photoshop logo"><img class="im" src="img/mono/adobephotoshop.svg" alt="Photoshop logo">Photoshop</div>
+<div><img class="ic" src="img/illustrator.png" alt="Illustrator logo"><img class="im" src="img/mono/adobeillustrator.svg" alt="Illustrator logo">Illustrator</div>
+<div><img class="ic" src="img/figma.png" alt="Figma logo"><img class="im" src="img/mono/figma.svg" alt="Figma logo">Figma</div>
 </div></div>
 </section>
 
@@ -577,8 +592,8 @@ function syncStrip() {                                        // the strip behin
   s.scrollLeft = fit.length ? fit[nearest(fit, s.scrollLeft)] : p[nearest(p, a)];
   edges(s);
 }
-function closeLb() { lbVid.innerHTML = ''; closeSlides(); syncStrip(); lb.classList.remove('open', 'show'); unlockPage(); lbBack && lbBack.focus && lbBack.focus(); }
-function stepLb(d) { if (touchMode) return lbSet.length > 1 && go(d); lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
+function closeLb() { unzoom();  lbVid.innerHTML = ''; closeSlides(); syncStrip(); lb.classList.remove('open', 'show'); unlockPage(); lbBack && lbBack.focus && lbBack.focus(); }
+function stepLb(d) { unzoom();  if (touchMode) return lbSet.length > 1 && go(d); lbI = (lbI + d + lbSet.length) % lbSet.length; showLb(); }
 let lbDown = null;
 // ---- Phones: a three-slide viewer (previous, current, next) ----
 // Every picture sits in its own slide, already drawn: the slides only ever move, and a slide gets new
@@ -680,11 +695,42 @@ lb.addEventListener('click', e => {
   if (vb) return;
   if (e.target.closest('#lbPrev')) return stepLb(-1);
   if (e.target.closest('#lbNext')) return stepLb(1);
+  if (!touchMode && (e.target === lbImg || lb.classList.contains('zoomed'))) { if (toggleZoom(e)) return; }
   closeLb();
 });
+// Computer: a click on a large image zooms it to its real size, and the zoomed image follows the mouse,
+// like a shop's product photo. A second click (or any arrow, key or close) zooms back out.
+let zoomBox = null;
+function zoomScale() { const r = lbImg.getBoundingClientRect(); return r.width ? Math.min(lbImg.naturalWidth / r.width, 4) : 1; }
+function markZoomable() { if (touchMode) return; lbImg.classList.toggle('zoomable', lbImg.style.display !== 'none' && lbImg.complete && zoomScale() > 1.2); }
+function aimZoom(x, y) {
+  // the zoomed image moves under the mouse: the mouse's place on the screen picks the same place on the image;
+  // a side that fits the screen stays centred
+  const b = zoomBox; if (!b) return;
+  const k = b.k, w = b.width * k, h = b.height * k, vw = innerWidth, vh = innerHeight;
+  const fx = Math.min(1, Math.max(0, x / vw)), fy = Math.min(1, Math.max(0, y / vh));
+  const X = w <= vw ? (vw - w) / 2 : -(w - vw) * fx, Y = h <= vh ? (vh - h) / 2 : -(h - vh) * fy;
+  lbImg.style.transform = `translate(${X - b.left}px, ${Y - b.top}px) scale(${k})`;
+}
+function toggleZoom(e) {
+  if (lb.classList.contains('zoomed')) { unzoom(); return true; }
+  const k = zoomScale(); if (k <= 1.2) return false;
+  const r = lbImg.getBoundingClientRect();
+  zoomBox = { left: r.left, top: r.top, width: r.width, height: r.height, k };
+  lbImg.style.transformOrigin = '0 0';
+  lb.classList.add('zoomed'); aimZoom(e.clientX, e.clientY);
+  return true;
+}
+function unzoom() {
+  if (!lb.classList.contains('zoomed')) return;
+  lb.classList.remove('zoomed'); lbImg.style.transform = ''; lbImg.style.transformOrigin = ''; zoomBox = null;
+}
+lb.addEventListener('mousemove', e => { if (lb.classList.contains('zoomed')) aimZoom(e.clientX, e.clientY); else if (e.target === lbImg && !lbImg.classList.contains('zoomable')) markZoomable(); });
+lb.addEventListener('load', e => { if (e.target === lbImg) markZoomable(); }, true);
+addEventListener('resize', () => { unzoom(); markZoomable(); });
 document.addEventListener('keydown', e => {
   if (!lb.classList.contains('open')) return;
-  if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') stepLb(-1); else if (e.key === 'ArrowRight') stepLb(1);
+  if (e.key === 'Escape') { if (lb.classList.contains('zoomed')) unzoom(); else closeLb(); } else if (e.key === 'ArrowLeft') stepLb(-1); else if (e.key === 'ArrowRight') stepLb(1);
 });
 function edges(s) {
   const a = s.scrollLeft > 4, z = s.scrollLeft + s.clientWidth >= s.scrollWidth - 4;
