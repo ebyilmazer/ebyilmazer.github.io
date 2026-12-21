@@ -157,7 +157,7 @@ article{padding:48px 0;border-bottom:1px solid var(--line)}
 .strip img{-webkit-user-drag:none;user-select:none}
 .lb .cnt{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);color:#F4EDE4;font-family:Unbounded,sans-serif;font-weight:500;font-size:14px;letter-spacing:.04em}
 html.locked,html.locked body{overflow:hidden}
-.fab{position:fixed;right:28px;bottom:28px;z-index:15;width:54px;height:54px;border-radius:50%;background:#FF5A3C;color:#FFF8F0;display:none;align-items:center;justify-content:center;box-shadow:0 10px 24px -8px rgba(255,90,60,.6),0 2px 6px rgba(0,0,0,.12);opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.fab{position:fixed;right:max(28px,calc((100vw - 1744px) / 2 - 54px));bottom:28px;z-index:15;width:54px;height:54px;border-radius:50%;background:#FF5A3C;color:#FFF8F0;display:none;align-items:center;justify-content:center;box-shadow:0 10px 24px -8px rgba(255,90,60,.6),0 2px 6px rgba(0,0,0,.12);opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
 .fab svg{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .fab.on{opacity:1;transform:none;pointer-events:auto}
 @media (hover:hover) and (pointer:fine) and (min-width:761px){
@@ -846,7 +846,8 @@ window.addEventListener('pointerup', () => {
 document.getElementById('list').addEventListener('click', e => { if (justDragged) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.getElementById('list').addEventListener('dragstart', e => e.preventDefault());
 window.addEventListener('resize', () => document.querySelectorAll('.strip').forEach(edges));
-document.querySelectorAll('a[href="#top"]').forEach(t => t.addEventListener('click', e => {
+document.addEventListener('click', e => {                     // every "back to top" link, the floating one included
+  if (!e.target.closest || !e.target.closest('a[href="#top"]')) return;
   e.preventDefault();
   const from = window.scrollY;
   if (from < 2) { document.getElementById('top').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }   // page shown inside a frame that scrolls for it
@@ -856,7 +857,7 @@ document.querySelectorAll('a[href="#top"]').forEach(t => t.addEventListener('cli
   document.documentElement.style.scrollBehavior = 'auto';
   const tick = now => { const k = Math.min(1, (now - t0) / dur); window.scrollTo(0, from * (1 - ease(k))); if (k < 1) requestAnimationFrame(tick); else document.documentElement.style.scrollBehavior = ''; };
   requestAnimationFrame(tick);
-}));
+});
 document.querySelectorAll('[data-mail]').forEach(mail => mail.addEventListener('click', () => {
   try { navigator.clipboard && navigator.clipboard.writeText('ebyilmazer@gmail.com').catch(() => {}); } catch (e) {}
   const t = mail.querySelector('span');
