@@ -809,7 +809,7 @@ const touchUI = matchMedia('(hover: none) and (pointer: coarse)');
 function snaps(s) {
   const c = s.firstElementChild.getBoundingClientRect().width, g = parseFloat(getComputedStyle(s).columnGap) || 16, W = s.clientWidth, n = s.children.length;
   const F = Math.max(1, Math.floor((W + g + 1) / (c + g)));           // how many sit fully in view
-  const max = s.scrollWidth - W, side = (W - (F * c + (F - 1) * g)) / 2, p = [0];
+  const max = Math.floor(s.scrollWidth - W), side = (W - (F * c + (F - 1) * g)) / 2, p = [0];
   for (let k = 1; k <= n - F - 1; k++) p.push(k * (c + g) - side);
   p.push(max);
   return [...new Set(p.map(x => Math.round(Math.max(0, Math.min(max, x)))))].sort((a, b) => a - b);
@@ -820,10 +820,10 @@ const glides = new WeakMap();
 function stopGlide(s) { const id = glides.get(s); if (id) cancelAnimationFrame(id); glides.delete(s); s.classList.remove('gliding'); }
 function glideTo(s, target) {
   stopGlide(s);
-  const max = s.scrollWidth - s.clientWidth;
+  const max = Math.floor(s.scrollWidth - s.clientWidth);
   target = Math.max(0, Math.min(max, target));                         // always ends inside the strip
   const from = s.scrollLeft, dist = target - from;
-  if (Math.abs(dist) < 1) return;
+  if (Math.abs(dist) < 2) return;                                     // already there: no tiny back-and-forth at the ends
   const dur = Math.max(520, Math.min(1100, Math.abs(dist) * 1.1));
   const t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 4);    // ease-out quart: quick start, long soft stop
   s.classList.add('gliding');
@@ -836,7 +836,15 @@ function glideTo(s, target) {
   glides.set(s, requestAnimationFrame(tick));
 }
 let drag = null, justDragged = false;
-document.getElementById('list').addEventListener('wheel', e => { const s = e.target.closest('.strip'); if (s && Math.abs(e.deltaX) > Math.abs(e.deltaY)) stopGlide(s), s.classList.remove('gliding'); }, { passive: true });
+// Wheel over a strip: up/down always scrolls the page (some browsers and mice turn it into a sideways nudge,
+// which fought the glide and made the strip shiver); only a real sideways gesture moves the strip.
+document.getElementById('list').addEventListener('wheel', e => {
+  const s = e.target.closest('.strip'); if (!s) return;
+  const k = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { stopGlide(s); s.classList.remove('gliding'); return; }
+  e.preventDefault();
+  window.scrollBy({ top: e.deltaY * k, left: 0, behavior: 'instant' });
+}, { passive: false });
 document.getElementById('list').addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' || e.button !== 0) return;
   const s = e.target.closest('.strip');
